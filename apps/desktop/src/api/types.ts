@@ -26,6 +26,7 @@ export interface Product {
   tax_rate: string | number;
   is_available: boolean;
   description: string | null;
+  barcode?: string | null;
 }
 
 export type OrderType = 'DINE_IN' | 'TAKEAWAY' | 'DELIVERY';
@@ -72,7 +73,18 @@ export interface CreateOrderPayload {
   waiter_id?: number;
   customer_name?: string;
   discount_percent?: number;
+  /** Clé d'idempotence : un doublon renvoie la commande d'origine. */
+  idempotency_key?: string;
   items: { product_id: number; quantity: number; note?: string }[];
+}
+
+export interface LowStockAlert {
+  id?: number;
+  name?: string;
+  ingredient_name?: string;
+  current_stock?: string | number;
+  min_stock?: string | number;
+  unit?: string | null;
 }
 
 export interface DashboardSummary {
@@ -82,6 +94,14 @@ export interface DashboardSummary {
   active_orders: number;
   popular_products: { name: string; quantity_sold: number }[];
   currency: string;
+  revenue_last_7_days?: { day: string; revenue: string | number; orders: number }[];
+  orders_by_status?: { status: string; count: number }[];
+  payment_methods_today?: { method: string; count: number; amount: string | number }[];
+  tables?: {
+    total: number; free: number; occupied: number; reserved: number;
+    bill_requested: number; out_of_service: number;
+  };
+  low_stock_alerts?: LowStockAlert[] | number;
 }
 
 /** Le reçu est un JSON libre renvoyé par le backend ; on l'affiche de façon tolérante. */
@@ -289,4 +309,97 @@ export interface InventoryReport {
   total_value: Money; low_stock_count: number;
   items: { name: string; unit: string; current_stock: string | number;
     min_stock: string | number; unit_cost: Money; value: Money; low_stock: boolean }[];
+}
+
+/* ---- Milestone 8 : installation, matériel, e-mail de rapport ---- */
+export interface RestaurantProfile {
+  name: string;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  currency: string;
+  receipt_footer: string | null;
+}
+
+export interface SetupStatus {
+  needs_setup: boolean;
+  has_admin: boolean;
+  setup_completed: boolean;
+  restaurant: RestaurantProfile;
+}
+
+export interface SetupInitializePayload {
+  restaurant: {
+    name: string;
+    address?: string;
+    phone?: string;
+    email?: string;
+    currency: string;
+  };
+  admin: { username: string; full_name: string; password: string };
+}
+
+export type HardwareMode = 'simulated' | 'network';
+export type PrintTarget = 'receipt' | 'kitchen';
+export type PrintJobStatus = 'SIMULATED' | 'SENT' | 'FAILED';
+
+export interface PrintJob {
+  id: number;
+  kind: string;
+  target: string;
+  status: PrintJobStatus;
+  order_id: number | null;
+  payload_text: string | null;
+  error: string | null;
+  created_by: number | string | null;
+  created_at: string | null;
+  sent_at: string | null;
+}
+
+export interface HardwarePrinterStatus {
+  host: string | null;
+  port: number | null;
+  configured: boolean;
+}
+
+export interface HardwareStatus {
+  mode: HardwareMode;
+  paper_width_mm: number;
+  cash_drawer_enabled: boolean;
+  receipt_printer: HardwarePrinterStatus;
+  kitchen_printer: HardwarePrinterStatus;
+  recent_jobs: PrintJob[];
+}
+
+export interface HardwareConfig {
+  mode: HardwareMode;
+  printer_host: string | null;
+  printer_port: number | null;
+  kitchen_printer_host: string | null;
+  kitchen_printer_port: number | null;
+  paper_width_mm: 58 | 80;
+  cash_drawer_enabled: boolean;
+}
+
+export interface BarcodeLookup {
+  code: string;
+  checksum_valid: boolean;
+  product: Product | null;
+}
+
+export interface ReportEmailSettings {
+  enabled: boolean;
+  recipients: string[];
+  frequency: 'daily' | 'weekly';
+  hour: number;
+  mode: string;
+  last_sent_on: string | null;
+}
+
+export interface ReportEmailSendResult {
+  status: 'SIMULATED' | 'SENT';
+  adapter: string;
+  recipients: string[];
+  filename: string | null;
+  outbox_file: string | null;
 }

@@ -52,7 +52,8 @@
     "electron:dev": "electron . --dev",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "verify:electron": "node ../../scripts/verify_electron_config.mjs"
   },
   "type": "module",
   "version": "0.1.0"

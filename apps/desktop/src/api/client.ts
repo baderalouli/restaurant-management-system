@@ -9,6 +9,9 @@ import type {
   Employee, EmployeePayload, Shift, Attendance,
   SalesReport, TaxReport, InventoryReport,
   BackupRecord, BackupSettings, NotificationPreference,
+  SetupStatus, SetupInitializePayload, RestaurantProfile,
+  HardwareStatus, HardwareConfig, PrintJob, PrintTarget, BarcodeLookup,
+  ReportEmailSettings, ReportEmailSendResult,
 } from './types';
 
 export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, '');
@@ -268,6 +271,36 @@ export const api = {
 
   dashboard: () => request<DashboardSummary>('/api/dashboard/summary'),
   audit: () => request<AuditEntry[]>('/api/audit'),
+
+  /* ---- Milestone 8 ---- */
+  restaurantProfile: () => request<RestaurantProfile>('/api/setup/restaurant'),
+  updateRestaurantProfile: (payload: Partial<RestaurantProfile>) =>
+    request<RestaurantProfile>('/api/setup/restaurant', { method: 'PUT', body: JSON.stringify(payload) }),
+
+  hardwareStatus: () => request<HardwareStatus>('/api/hardware/status'),
+  hardwareConfig: () => request<HardwareConfig>('/api/hardware/config'),
+  updateHardwareConfig: (payload: HardwareConfig) =>
+    request<HardwareConfig>('/api/hardware/config', { method: 'PUT', body: JSON.stringify(payload) }),
+  hardwareTestPrint: (target: PrintTarget) =>
+    request<PrintJob>('/api/hardware/test-print', { method: 'POST', body: JSON.stringify({ target }) }),
+  printOrderReceipt: (orderId: number) =>
+    request<PrintJob>(`/api/hardware/orders/${orderId}/print-receipt`, { method: 'POST', body: JSON.stringify({}) }),
+  printOrderKitchen: (orderId: number) =>
+    request<PrintJob>(`/api/hardware/orders/${orderId}/print-kitchen`, { method: 'POST', body: JSON.stringify({}) }),
+  openCashDrawer: () =>
+    request<PrintJob>('/api/hardware/cash-drawer/open', { method: 'POST', body: JSON.stringify({}) }),
+  hardwareJobs: async (): Promise<PrintJob[]> => {
+    const res = await request<PrintJob[] | { items: PrintJob[] }>('/api/hardware/jobs');
+    return Array.isArray(res) ? res : res.items ?? [];
+  },
+  barcodeLookup: (code: string) =>
+    request<BarcodeLookup>('/api/hardware/barcode/lookup', { method: 'POST', body: JSON.stringify({ code }) }),
+
+  reportEmailSettings: () => request<ReportEmailSettings>('/api/reports/email-settings'),
+  updateReportEmailSettings: (payload: Partial<ReportEmailSettings>) =>
+    request<ReportEmailSettings>('/api/reports/email-settings', { method: 'PUT', body: JSON.stringify(payload) }),
+  sendReportEmailNow: () =>
+    request<ReportEmailSendResult>('/api/reports/email/send-now', { method: 'POST', body: JSON.stringify({}) }),
 };
 
 /** Télécharge un fichier binaire authentifié (rapports CSV/PDF) via blob. */
@@ -348,8 +381,12 @@ export async function downloadBackup(id: number, filename: string): Promise<void
   URL.revokeObjectURL(url);
 }
 
-/** API publique QR : aucun jeton d'authentification n'est envoyé. */
-async function publicRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+/**
+ * API publique (QR, installation initiale) : aucun jeton n'est envoyé et un
+ * 401 ne déclenche pas la déconnexion globale — indispensable avant la
+ * création du premier compte administrateur.
+ */
+export async function publicRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
@@ -367,6 +404,11 @@ async function publicRequest<T>(path: string, init: RequestInit = {}): Promise<T
 }
 
 export const publicApi = {
+  setupStatus: () => publicRequest<SetupStatus>('/api/setup/status'),
+  setupInitialize: (payload: SetupInitializePayload) =>
+    publicRequest<Record<string, unknown>>('/api/setup/initialize', {
+      method: 'POST', body: JSON.stringify(payload),
+    }),
   menu: (token: string) =>
     publicRequest<PublicMenu>(`/api/public/menu?token=${encodeURIComponent(token)}`),
   createOrder: (payload: Record<string, unknown>) =>

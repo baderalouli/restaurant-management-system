@@ -8,6 +8,7 @@ import {
   PAYMENT_METHOD_LABELS, paymentStatusLabel, STATUS_LABELS, TRANSITION_LABELS,
 } from '../lib/format';
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Label, PageTitle, Select, Spinner } from '../components/ui';
+import { printJobMessage } from './Settings';
 
 function statusTone(status: OrderStatus): 'stone' | 'amber' | 'green' | 'red' | 'blue' {
   if (status === 'COMPLETED' || status === 'READY') return 'green';
@@ -54,6 +55,8 @@ function OrderDetail({ orderId }: { orderId: number }) {
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const canRefund = useAuth((s) => s.hasPermission)('payments.refund');
+  const canPrint = useAuth((s) => s.hasPermission)('hardware.print');
+  const [printMsg, setPrintMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [refund, setRefund] = useState<{ amount: string; method: 'CASH' | 'CARD'; reason: string } | null>(null);
 
   const q = useQuery({ queryKey: ['order', orderId], queryFn: () => api.order(orderId) });
@@ -79,6 +82,12 @@ function OrderDetail({ orderId }: { orderId: number }) {
     mutationFn: () => api.refundOrder(orderId, Number(refund?.amount), refund?.method ?? 'CASH', refund?.reason.trim() ?? ''),
     onSuccess: () => { setError(null); setRefund(null); invalidate(); },
     onError,
+  });
+  const printMut = useMutation({
+    mutationFn: (kind: 'receipt' | 'kitchen') =>
+      kind === 'receipt' ? api.printOrderReceipt(orderId) : api.printOrderKitchen(orderId),
+    onSuccess: (job) => setPrintMsg(printJobMessage(job)),
+    onError: (e) => setPrintMsg({ ok: false, text: e instanceof Error ? e.message : 'Impression impossible.' }),
   });
   const receiptMut = useMutation({
     mutationFn: () => api.receipt(orderId),
@@ -231,7 +240,25 @@ function OrderDetail({ orderId }: { orderId: number }) {
             {receiptMut.isPending ? 'Chargement du reçu…' : 'Afficher le reçu'}
           </Button>
           {receipt && <Button onClick={() => window.print()}>Imprimer le reçu</Button>}
+          {canPrint && (
+            <>
+              <Button variant="secondary" disabled={printMut.isPending} onClick={() => printMut.mutate('receipt')}>
+                Ticket caisse (imprimante)
+              </Button>
+              <Button variant="secondary" disabled={printMut.isPending} onClick={() => printMut.mutate('kitchen')}>
+                Ticket cuisine (imprimante)
+              </Button>
+            </>
+          )}
         </div>
+        {printMsg && (
+          <p
+            role="alert"
+            className={`mt-3 rounded-lg p-3 text-sm ${printMsg.ok ? 'bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-200' : 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200'}`}
+          >
+            {printMsg.text}
+          </p>
+        )}
         {receipt && <div className="mt-3 max-w-sm"><ReceiptView receipt={receipt} order={order} /></div>}
       </div>
     </Card>

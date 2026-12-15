@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '../api/client';
-import type { Order, OrderType, Product } from '../api/types';
+import { api, ApiError } from '../api/client';
+import type { CreateOrderPayload, Order, OrderType, Product } from '../api/types';
 import { formatMAD, ORDER_TYPE_LABELS, STATUS_LABELS } from '../lib/format';
+import { generateIdempotencyKey, offlineQueue, type QueuedOrder } from '../lib/offlineQueue';
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Label, PageTitle, Select, Spinner } from '../components/ui';
 
 interface CartLine {
@@ -23,6 +24,46 @@ export default function Pos() {
   const [discount, setDiscount] = useState('');
   const [created, setCreated] = useState<Order | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [barcode, setBarcode] = useState('');
+  const [queue, setQueue] = useState<QueuedOrder[]>(() => offlineQueue.list());
+  const [syncing, setSyncing] = useState(false);
+  const syncingRef = useRef(false);
+
+  const refreshQueue = useCallback(() => setQueue(offlineQueue.list()), []);
+
+  const syncOffline = useCallback(async () => {
+    if (syncingRef.current) return;
+    if (offlineQueue.counts().pending === 0) { refreshQueue(); return; }
+    syncingRef.current = true;
+    setSyncing(true);
+    try {
+      const res = await offlineQueue.syncQueue((entry) => api.createOrder(entry.payload));
+      refreshQueue();
+      if (res.synced > 0) {
+        setInfo(`${res.synced} commande(s) hors-ligne synchronisée(s).`);
+        queryClient.invalidateQueries({ queryKey: ['orders'] });
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+        queryClient.invalidateQueries({ queryKey: ['tables'] });
+      }
+      if (res.conflicts > 0) {
+        setActionError(`${res.conflicts} commande(s) en conflit — vérifiez la file ci-dessous.`);
+      } else if (res.stopped && res.remaining > 0) {
+        setInfo(`Hors-ligne : ${res.remaining} commande(s) toujours en attente de synchronisation.`);
+      }
+    } finally {
+      syncingRef.current = false;
+      setSyncing(false);
+    }
+  }, [queryClient, refreshQueue]);
+
+  // Synchronisation automatique à l'ouverture et au retour du réseau.
+  useEffect(() => {
+    void syncOffline();
+    const onOnline = () => void syncOffline();
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [syncOffline]);
 
   const categoriesQ = useQuery({ queryKey: ['categories'], queryFn: api.categories });
   const productsQ = useQuery({
@@ -54,24 +95,74 @@ export default function Pos() {
   }
 
   const createMut = useMutation({
-    mutationFn: () =>
-      api.createOrder({
-        order_type: orderType,
-        ...(orderType === 'DINE_IN' && tableId !== '' ? { table_id: tableId } : {}),
-        ...(customerName.trim() ? { customer_name: customerName.trim() } : {}),
-        ...(discount !== '' && Number(discount) > 0 ? { discount_percent: Number(discount) } : {}),
-        items: lines.map((l) => ({ product_id: l.product.id, quantity: l.quantity })),
-      }),
+    mutationFn: (payload: CreateOrderPayload) => api.createOrder(payload),
     onSuccess: (order) => {
       setCreated(order);
       setCart(new Map());
       setActionError(null);
+      setInfo(null);
       queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['tables'] });
     },
-    onError: (e) => setActionError(e instanceof Error ? e.message : 'Création impossible.'),
+    onError: (e, payload) => {
+      // Hors-ligne (serveur injoignable) : mise en file, sauf remise
+      // (les remises sont bloquées hors-ligne, voir docs/offline-sync-design.md).
+      if (e instanceof ApiError && e.status === 0) {
+        if ((payload.discount_percent ?? 0) > 0) {
+          setActionError(
+            'Hors-ligne : les commandes avec remise ne peuvent pas être mises en file. '
+            + 'Retirez la remise ou réessayez quand le serveur sera joignable. Le panier est conservé.',
+          );
+          return;
+        }
+        offlineQueue.enqueue(payload);
+        refreshQueue();
+        const pending = offlineQueue.counts().pending;
+        setCart(new Map());
+        setCreated(null);
+        setActionError(null);
+        setInfo(`Hors-ligne : commande mise en file (${pending} en attente). Elle sera envoyée dès le retour du serveur.`);
+        return;
+      }
+      setActionError(e instanceof Error ? e.message : 'Création impossible.');
+    },
   });
+
+  function submitOrder() {
+    createMut.mutate({
+      order_type: orderType,
+      ...(orderType === 'DINE_IN' && tableId !== '' ? { table_id: tableId } : {}),
+      ...(customerName.trim() ? { customer_name: customerName.trim() } : {}),
+      ...(discount !== '' && Number(discount) > 0 ? { discount_percent: Number(discount) } : {}),
+      idempotency_key: generateIdempotencyKey(),
+      items: lines.map((l) => ({ product_id: l.product.id, quantity: l.quantity })),
+    });
+  }
+
+  const barcodeMut = useMutation({
+    mutationFn: (code: string) => api.barcodeLookup(code),
+    onSuccess: (res) => {
+      if (!res.product) {
+        setActionError(
+          `Code-barres inconnu : ${res.code}${res.checksum_valid ? '' : ' (somme de contrôle invalide)'}.`,
+        );
+        return;
+      }
+      if (!res.product.is_available) {
+        setActionError(`Produit indisponible : ${res.product.name}.`);
+        return;
+      }
+      add(res.product);
+      setBarcode('');
+      setActionError(null);
+      setInfo(`Ajouté au panier : ${res.product.name}.`);
+    },
+    onError: (e) => setActionError(e instanceof Error ? e.message : 'Recherche du code-barres impossible.'),
+  });
+
+  const pendingCount = queue.filter((e) => e.status === 'pending').length;
+  const conflicts = queue.filter((e) => e.status === 'conflict');
 
   const transitionMut = useMutation({
     mutationFn: (to: 'CONFIRMED' | 'SENT_TO_KITCHEN') => api.transition(created!.id, to),
@@ -86,8 +177,62 @@ export default function Pos() {
   return (
     <div>
       <PageTitle>Point de vente</PageTitle>
+      {queue.length > 0 && (
+        <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200" role="status">
+          <div className="flex flex-wrap items-center gap-3">
+            <strong>File hors-ligne :</strong>
+            <span>{pendingCount} en attente · {conflicts.length} en conflit</span>
+            <Button variant="secondary" disabled={syncing || pendingCount === 0} onClick={() => void syncOffline()}>
+              {syncing ? 'Synchronisation…' : 'Synchroniser'}
+            </Button>
+          </div>
+          {conflicts.length > 0 && (
+            <ul className="mt-3 space-y-2">
+              {conflicts.map((entry) => (
+                <li key={entry.id} className="flex flex-wrap items-center gap-2">
+                  <span>
+                    Commande du {new Date(entry.created_at).toLocaleString('fr-MA')} —{' '}
+                    {entry.payload.items.length} ligne(s) : {entry.error ?? 'conflit'}
+                  </span>
+                  <Button
+                    variant="danger"
+                    className="px-2 py-0.5"
+                    onClick={() => { offlineQueue.remove(entry.id); refreshQueue(); }}
+                  >
+                    Abandonner
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {info && (
+        <p className="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-200" role="status">
+          {info}
+        </p>
+      )}
       <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
         <div>
+          <form
+            className="mb-3 flex flex-wrap gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const code = barcode.trim();
+              if (code) barcodeMut.mutate(code);
+            }}
+          >
+            <Input
+              placeholder="Code-barres : scanner ou saisir puis Entrée…"
+              value={barcode}
+              onChange={(e) => setBarcode(e.target.value)}
+              className="max-w-sm"
+              autoComplete="off"
+            />
+            <Button type="submit" variant="secondary" disabled={barcodeMut.isPending || barcode.trim() === ''}>
+              {barcodeMut.isPending ? 'Recherche…' : 'Ajouter par code-barres'}
+            </Button>
+          </form>
           <div className="mb-3 flex flex-wrap gap-2">
             <Input
               placeholder="Rechercher un produit…"
@@ -180,7 +325,7 @@ export default function Pos() {
                 <strong>{formatMAD(estimate)}</strong>
               </p>
               {actionError && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{actionError}</p>}
-              <Button className="w-full" disabled={lines.length === 0 || createMut.isPending} onClick={() => createMut.mutate()}>
+              <Button className="w-full" disabled={lines.length === 0 || createMut.isPending} onClick={submitOrder}>
                 {createMut.isPending ? 'Création…' : 'Créer la commande'}
               </Button>
             </div>
