@@ -103,8 +103,7 @@ audited override.
 
 **Status: ✅ DONE 2026-12-15** — 24 pytest passed (6 new M3 tests), frontend build
 passed (107 modules), Alembic `0003_inventory_recipes_suppliers` verified.
-Next: QR-code table ordering + comprehensive test suite (Bader request 2026-12-15),
-then Milestone 4.
+Next: QR-code table ordering — **DONE 2026-12-15** (33 pytest, 91% coverage), then Milestone 4.
 
 ### Milestone 3.5 — QR-code table ordering (added 2026-12-15)
 
@@ -114,6 +113,10 @@ table through the existing order logic, backend price/product validation,
 idempotency, settings (on/off, staff confirmation before kitchen, takeaway QR),
 printable QR codes, staff notification, secure status tracking, comprehensive
 tests (backend + frontend Vitest + API-level E2E).
+
+**Status: ✅ DONE 2026-12-15** — 33 pytest passed (91% coverage), 5 Vitest
+passed, build passed (160 modules), Alembic `0004_qr_ordering`.
+Next: Milestone 4 (cash, customers, delivery, employees).
 
 ### Milestone 4 — Cash, customers, delivery, employees
 

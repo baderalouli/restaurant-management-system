@@ -164,3 +164,10 @@ quantity per portion, waste %), `purchase_orders` + `purchase_order_items`
 `0003_inventory_recipes_suppliers`. Stock only changes through movements in
 the same transaction; negative stock is rejected unless
 `ALLOW_NEGATIVE_STOCK=true` or an audited `inventory.override` is used.
+
+## Milestone 3.5 tables (2026-12-15)
+
+`app_settings` (key/value), `table_qr_tokens` (table or TAKEAWAY kind,
+`token_hash` unique, active flag, expiry, last used), `staff_notifications`.
+`orders` gains `source` (POS/QR), `idempotency_key` (unique) and
+`tracking_token_hash` (unique). Migration: `0004_qr_ordering`.

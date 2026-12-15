@@ -6,6 +6,29 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow
 
 ## [Unreleased]
 
+### Added — QR-code table ordering + comprehensive tests (verified 2026-12-15)
+
+- Signed opaque QR token per table (HMAC-SHA256, only SHA-256 hash stored,
+  no sensitive data in URL); regenerate/deactivate/expiry; invalid, expired
+  or disabled tokens rejected. Takeaway/menu QR as separate token kind.
+- Public mobile menu without account (categories, prices, availability,
+  per-item notes); customer orders created on the correct table through the
+  shared order service used by POS; prices/products/quantities validated
+  server-side (client-sent prices ignored); rate limiting on public endpoints.
+- Idempotency keys against duplicate submissions (DB unique constraint for
+  concurrent races); secure order-tracking token (hash-only storage).
+- Settings: QR ordering on/off, staff confirmation before kitchen, takeaway
+  QR on/off, public base URL. Admin screen generates downloadable/printable
+  QR PNGs (shown once); staff notifications with unread badge on new QR order.
+- Alembic `0004_qr_ordering`; orders gain `source` (POS/QR), idempotency key
+  and tracking-token hash.
+- Tests: 33 backend pytest (91% coverage), 5 Vitest frontend tests,
+  API-level QR E2E incl. stock deduction; see `docs/test-report.md`.
+  Playwright browser E2E not run (no browser harness in this environment).
+
+> Verified 2026-12-15: pytest 33 passed / 91% coverage; Vitest 5 passed;
+> frontend build passed (160 modules); alembic head 0004 on fresh SQLite.
+
 ### Added — Milestone 3 inventory, recipes, suppliers (verified 2026-12-15)
 
 - Ingredients with units, min-stock levels, unit cost (MAD, Decimal) and

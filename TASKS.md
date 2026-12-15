@@ -109,6 +109,31 @@ milestone begins; see `DEVELOPMENT_PLAN.md` for sequencing.
 > SQLite → `0003_inventory_recipes_suppliers (head)`; seed run twice idempotent
 > (6 users, 10 ingredients, 13 recipe items).
 
+### Milestone 3.5 — QR-code ordering + test suite ✅ verified 2026-12-15
+
+- [x] Signed unique QR token per table (HMAC, hash-only storage, no data in URL);
+      regenerate invalidates old, deactivate, optional expiry; invalid/expired/
+      disabled rejected (404/403)
+- [x] Public mobile menu (no account): categories, prices, availability,
+      per-item notes/customization
+- [x] Customer order on correct table via shared order service (POS logic);
+      server-side price/product/quantity/availability validation; manipulated
+      client prices ignored; rate limiting
+- [x] Idempotency key (duplicate returns original; DB unique constraint guards
+      concurrent submissions); secure tracking token (hash-only, status polling)
+- [x] Settings: QR on/off, staff confirmation before kitchen on/off,
+      takeaway/menu QR on/off, public base URL
+- [x] Admin QR screen: generate/regenerate/deactivate, downloadable PNG,
+      print; staff notifications (unread badge + page) on new QR order;
+      QR badge on orders
+- [x] Tests: 9 QR backend tests incl. security/failure/E2E; Vitest cart tests;
+      coverage measured (91% backend); docs/test-report.md
+
+> Verification 2026-12-15: `pytest tests/backend -q` → **33 passed**, coverage
+> **91%**; `npm test` → **5 passed**; `npm run build` → **passed**
+> (160 modules); alembic head `0004_qr_ordering` on fresh SQLite.
+> Playwright browser E2E not run (no browser harness here) — API-level E2E instead.
+
 ### Milestone 4 — Cash, customers, delivery, employees
 
 - [ ] Cash sessions: open float, close count, variance, Z-report (§ cash)

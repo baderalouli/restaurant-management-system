@@ -52,6 +52,9 @@ class Order(Base):
     table_id:Mapped[int|None]=mapped_column(ForeignKey("restaurant_tables.id"),nullable=True,index=True)
     waiter_id:Mapped[int|None]=mapped_column(ForeignKey("users.id"),nullable=True)
     cancel_reason:Mapped[str|None]=mapped_column(Text,nullable=True)
+    source:Mapped[str]=mapped_column(String(20),default="POS")  # POS QR RESERVATION
+    idempotency_key:Mapped[str|None]=mapped_column(String(80),unique=True,nullable=True,index=True)
+    tracking_token_hash:Mapped[str|None]=mapped_column(String(80),unique=True,nullable=True,index=True)
     created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now)
     updated_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now,onupdate=now)
     items:Mapped[list["OrderItem"]]=relationship("OrderItem",back_populates="order",cascade="all,delete-orphan")
@@ -183,3 +186,27 @@ class PurchaseOrderItem(Base):
     line_total:Mapped[Decimal]=mapped_column(Numeric(12,2))
     ingredient:Mapped[Ingredient]=relationship()
     purchase_order:Mapped[PurchaseOrder]=relationship(back_populates="items")
+
+# --- QR ordering ---
+class AppSetting(Base):
+    __tablename__="app_settings"; key:Mapped[str]=mapped_column(String(80),primary_key=True)
+    value:Mapped[str]=mapped_column(Text,default="")
+    updated_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now,onupdate=now)
+class TableQrToken(Base):
+    __tablename__="table_qr_tokens"; id:Mapped[int]=mapped_column(primary_key=True)
+    table_id:Mapped[int|None]=mapped_column(ForeignKey("restaurant_tables.id"),nullable=True,index=True)
+    kind:Mapped[str]=mapped_column(String(20),default="TABLE")  # TABLE TAKEAWAY
+    token_hash:Mapped[str]=mapped_column(String(80),unique=True,index=True)
+    is_active:Mapped[bool]=mapped_column(Boolean,default=True,index=True)
+    expires_at:Mapped[datetime|None]=mapped_column(DateTime(timezone=True),nullable=True)
+    created_by:Mapped[int|None]=mapped_column(ForeignKey("users.id"),nullable=True)
+    created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now)
+    last_used_at:Mapped[datetime|None]=mapped_column(DateTime(timezone=True),nullable=True)
+    table:Mapped[RestaurantTable|None]=relationship()
+class StaffNotification(Base):
+    __tablename__="staff_notifications"; id:Mapped[int]=mapped_column(primary_key=True)
+    type:Mapped[str]=mapped_column(String(40),index=True)
+    title:Mapped[str]=mapped_column(String(160)); message:Mapped[str]=mapped_column(Text,default="")
+    order_id:Mapped[int|None]=mapped_column(ForeignKey("orders.id"),nullable=True,index=True)
+    is_read:Mapped[bool]=mapped_column(Boolean,default=False,index=True)
+    created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now,index=True)

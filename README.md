@@ -4,7 +4,7 @@ Desktop restaurant management system for a single restaurant / small chain in Mo
 Default language: **French**. Default currency: **MAD (dirham marocain)**.
 Designed for non-technical staff: fast POS, clear kitchen flow, reliable totals, audit trail.
 
-> **Status: Milestone 3 — inventory, recipes & suppliers done (verified 2026-12-15).** Core + tables/reservations + stock/recipes/purchases with automatic deduction on order completion.
+> **Status: Milestone 3.5 — QR-code table ordering done (verified 2026-12-15).** Core + tables/reservations + stock/recipes/purchases + QR menu/orders with staff notifications. 33 backend tests (91% coverage), 5 frontend tests — see `docs/test-report.md`.
 > Items marked *not yet* are planned for later milestones and must not be assumed to work.
 > Verification status (tests / frontend build) is updated by the maintainer after each run;
 > see `TASKS.md` and `CHANGELOG.md` for the honest checklist.

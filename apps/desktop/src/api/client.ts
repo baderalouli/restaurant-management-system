@@ -3,6 +3,7 @@ import type {
   Order, OrderStatus, PaymentMethod, Product, Receipt, User,
   DiningArea, RestaurantTable, TableStatus, Reservation, StaffMember,
   Ingredient, StockMovement, Recipe, Supplier, PurchaseOrder,
+  QrSettings, QrTableStatus, PublicMenu, PublicOrderResult, StaffNotification,
 } from './types';
 
 export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, '');
@@ -150,6 +151,56 @@ export const api = {
   receivePurchase: (id: number, items: { item_id: number; quantity: number }[]) =>
     request<PurchaseOrder>(`/api/purchases/${id}/receive`, { method: 'POST', body: JSON.stringify({ items }) }),
 
+  qrSettings: () => request<QrSettings>('/api/qr/settings'),
+  updateQrSettings: (payload: Partial<QrSettings>) =>
+    request<QrSettings>('/api/qr/settings', { method: 'PUT', body: JSON.stringify(payload) }),
+  qrTables: () => request<{ tables: QrTableStatus[]; takeaway: Record<string, unknown>; settings: QrSettings }>('/api/qr/tables'),
+  regenerateQr: (tableId: number) =>
+    request<{ table_id: number; table_name: string; token: string; menu_url: string }>(
+      `/api/qr/tables/${tableId}/regenerate`, { method: 'POST', body: JSON.stringify({}) }),
+  deactivateQr: (tableId: number) =>
+    request<{ ok: boolean }>(`/api/qr/tables/${tableId}/deactivate`, { method: 'POST' }),
+  regenerateTakeawayQr: () =>
+    request<{ kind: string; token: string; menu_url: string }>(
+      '/api/qr/takeaway/regenerate', { method: 'POST', body: JSON.stringify({}) }),
+  deactivateTakeawayQr: () =>
+    request<{ ok: boolean }>('/api/qr/takeaway/deactivate', { method: 'POST' }),
+  notifications: () =>
+    request<{ unread_count: number; items: StaffNotification[] }>('/api/notifications'),
+  markNotificationRead: (id: number) =>
+    request<{ ok: boolean }>(`/api/notifications/${id}/read`, { method: 'POST' }),
+  markAllNotificationsRead: () =>
+    request<{ ok: boolean }>('/api/notifications/read-all', { method: 'POST' }),
+
   dashboard: () => request<DashboardSummary>('/api/dashboard/summary'),
   audit: () => request<AuditEntry[]>('/api/audit'),
+};
+
+/** API publique QR : aucun jeton d'authentification n'est envoyé. */
+async function publicRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers: { 'Content-Type': 'application/json', ...init.headers },
+    });
+  } catch {
+    throw new ApiError(0, 'Serveur injoignable. Vérifiez votre connexion.');
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(res.status, parseDetail(body, res.status));
+  }
+  return (await res.json()) as T;
+}
+
+export const publicApi = {
+  menu: (token: string) =>
+    publicRequest<PublicMenu>(`/api/public/menu?token=${encodeURIComponent(token)}`),
+  createOrder: (payload: Record<string, unknown>) =>
+    publicRequest<PublicOrderResult>('/api/public/orders', {
+      method: 'POST', body: JSON.stringify(payload),
+    }),
+  orderStatus: (trackingToken: string) =>
+    publicRequest<PublicOrderResult>(`/api/public/orders/${encodeURIComponent(trackingToken)}`),
 };

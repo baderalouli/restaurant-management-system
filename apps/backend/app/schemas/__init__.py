@@ -26,7 +26,7 @@ def order_out(o):
     return {"id":o.id,"order_number":o.order_number,"order_type":o.order_type,"table_number":o.table_number,"customer_name":o.customer_name,
     "status":o.status,"discount_percent":money(o.discount_percent),"subtotal":money(o.subtotal),"tax_total":money(o.tax_total),
     "discount_total":money(o.discount_total),"total":money(o.total),"amount_paid":money(o.amount_paid),"payment_status":o.payment_status,
-    "created_at":o.created_at.isoformat() if o.created_at else None,"table_id":getattr(o,"table_id",None),"waiter_id":getattr(o,"waiter_id",None),
+    "created_at":o.created_at.isoformat() if o.created_at else None,"source":getattr(o,"source","POS"),"table_id":getattr(o,"table_id",None),"waiter_id":getattr(o,"waiter_id",None),
     "items":[{"id":i.id,"product_id":i.product_id,"name":i.product_name,"product_name":i.product_name,"quantity":i.quantity,"unit_price":money(i.unit_price),"tax_rate":money(i.tax_rate),"line_total":money(i.line_total),"note":i.note} for i in o.items],
     "payments":[{"id":p.id,"method":p.method,"amount":money(p.amount),"created_at":p.created_at.isoformat() if p.created_at else None} for p in o.payments]}
 
@@ -109,3 +109,18 @@ def purchase_out(po):
     "items":[{"id":it.id,"ingredient_id":it.ingredient_id,"ingredient_name":it.ingredient.name if it.ingredient else None,
       "unit":it.ingredient.unit if it.ingredient else None,"quantity_ordered":qty(it.quantity_ordered),
       "quantity_received":qty(it.quantity_received),"unit_cost":cost4(it.unit_cost),"line_total":money(it.line_total)} for it in po.items]}
+
+# --- QR ordering schemas (public payloads never accept prices) ---
+class QrSettingsIn(BaseModel):
+    qr_ordering_enabled:Optional[bool]=None
+    qr_requires_staff_confirmation:Optional[bool]=None
+    qr_takeaway_enabled:Optional[bool]=None
+    qr_public_base_url:Optional[str]=None
+class QrRegenerateIn(BaseModel): expires_in_days:Optional[int]=Field(default=None,ge=1,le=3650)
+class PublicOrderItemIn(BaseModel):
+    product_id:int; quantity:int; note:Optional[str]=Field(default=None,max_length=300)
+class PublicOrderIn(BaseModel):
+    token:str; idempotency_key:str=Field(min_length=8,max_length=80)
+    customer_name:Optional[str]=Field(default=None,max_length=120)
+    note:Optional[str]=Field(default=None,max_length=500)
+    items:List[PublicOrderItemIn]

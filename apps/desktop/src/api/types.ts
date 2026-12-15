@@ -49,6 +49,7 @@ export interface Order {
   order_number: string;
   status: OrderStatus;
   order_type: OrderType;
+  source?: string;
   table_number?: string | null;
   table_id?: number | null;
   waiter_id?: number | null;
@@ -65,6 +66,7 @@ export interface Order {
 
 export interface CreateOrderPayload {
   order_type: OrderType;
+  source?: string;
   table_number?: string;
   table_id?: number;
   waiter_id?: number;
@@ -138,4 +140,34 @@ export interface PurchaseOrder {
   id: number; order_number: string; supplier_id: number; supplier_name: string | null;
   status: string; total: string; notes: string | null;
   created_at: string | null; received_at: string | null; items: PurchaseItem[];
+}
+
+export interface QrSettings {
+  qr_ordering_enabled: boolean;
+  qr_requires_staff_confirmation: boolean;
+  qr_takeaway_enabled: boolean;
+  qr_public_base_url: string;
+}
+export interface QrTableStatus {
+  table_id: number; table_name: string; area_name: string | null; table_status: string;
+  has_token: boolean; is_active: boolean; expires_at: string | null;
+  created_at: string | null; last_used_at: string | null;
+}
+export interface PublicMenuProduct {
+  id: number; name: string; description: string | null; price: string; tax_rate: string;
+}
+export interface PublicMenu {
+  restaurant_name: string; currency: string; kind: string; table_name: string | null;
+  requires_staff_confirmation: boolean;
+  categories: { id: number; name: string; products: PublicMenuProduct[] }[];
+}
+export interface PublicOrderResult {
+  order_number: string; status: string; order_type: string; table_name: string | null;
+  subtotal: string; tax_total: string; total: string; duplicate: boolean;
+  tracking_token?: string;
+  items: { product_name: string; quantity: number; unit_price: string; line_total: string; note: string | null }[];
+}
+export interface StaffNotification {
+  id: number; type: string; title: string; message: string;
+  order_id: number | null; is_read: boolean; created_at: string | null;
 }

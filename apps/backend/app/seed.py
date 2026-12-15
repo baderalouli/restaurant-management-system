@@ -5,12 +5,12 @@ from app.database.session import engine, SessionLocal
 from app.models import Role, Permission, User, Category, Product, DiningArea, RestaurantTable, Supplier, Ingredient, StockMovement, RecipeItem
 from app.core.security import hash_password
 
-ALL=["products.view","products.manage","orders.view","orders.create","orders.manage","orders.cancel","orders.discount","kitchen.view","kitchen.update","payments.create","dashboard.view","audit.view","users.manage","tables.view","tables.manage","tables.assign","reservations.view","reservations.manage","inventory.view","inventory.manage","inventory.adjust","inventory.override","recipes.view","recipes.manage","suppliers.view","suppliers.manage","purchases.view","purchases.manage"]
+ALL=["products.view","products.manage","orders.view","orders.create","orders.manage","orders.cancel","orders.discount","kitchen.view","kitchen.update","payments.create","dashboard.view","audit.view","users.manage","tables.view","tables.manage","tables.assign","reservations.view","reservations.manage","inventory.view","inventory.manage","inventory.adjust","inventory.override","recipes.view","recipes.manage","suppliers.view","suppliers.manage","purchases.view","purchases.manage","qr.view","qr.manage"]
 ROLE_PERMS={
  "SUPER_ADMIN":ALL,"OWNER":ALL,
  "MANAGER":[p for p in ALL if p!="users.manage"],
- "CASHIER":["products.view","orders.view","orders.create","orders.manage","payments.create","dashboard.view","tables.view","tables.assign","reservations.view","reservations.manage"],
- "WAITER":["products.view","orders.view","orders.create","orders.manage","kitchen.view","tables.view","tables.assign","reservations.view","reservations.manage"],
+ "CASHIER":["products.view","orders.view","orders.create","orders.manage","payments.create","dashboard.view","tables.view","tables.assign","reservations.view","reservations.manage","qr.view"],
+ "WAITER":["products.view","orders.view","orders.create","orders.manage","kitchen.view","tables.view","tables.assign","reservations.view","reservations.manage","qr.view"],
  "KITCHEN":["products.view","orders.view","kitchen.view","kitchen.update","tables.view","inventory.view","recipes.view"],
  "INVENTORY_MANAGER":["products.view","products.manage","dashboard.view","inventory.view","inventory.manage","inventory.adjust","recipes.view","recipes.manage","suppliers.view","suppliers.manage","purchases.view","purchases.manage"],
  "DELIVERY_DRIVER":["orders.view","orders.manage"],

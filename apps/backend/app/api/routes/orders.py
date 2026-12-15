@@ -8,6 +8,7 @@ from app.schemas import OrderIn, OrderItemIn, TransitionIn, TransferTableIn, Mer
 from app.core.deps import get_current_user, require_perm
 from app.services import audit, recalc_order, refresh_table_status
 from app.services.inventory import deduct_for_order, InsufficientStock
+from app.services.orders import create_order_record
 router=APIRouter(prefix="/api/orders",tags=["orders"])
 CENT=Decimal("0.01")
 def q(v): return Decimal(v).quantize(CENT,rounding=ROUND_HALF_UP)
@@ -27,29 +28,9 @@ def create_order(data:OrderIn,db:Session=Depends(get_db),user=Depends(require_pe
         if table.status=="OUT_OF_SERVICE": raise HTTPException(409,"Table out of service")
     if data.waiter_id is not None and not db.get(User,data.waiter_id):
         raise HTTPException(422,"Invalid waiter_id")
-    subtotal=Decimal("0"); tax_total=Decimal("0"); lines=[]
-    for it in data.items:
-        if it.quantity<=0: raise HTTPException(422,"quantity must be > 0")
-        p=db.get(Product,it.product_id)
-        if not p or p.deleted_at or not p.is_available: raise HTTPException(422,f"Product {it.product_id} unavailable")
-        line=q(Decimal(str(p.price))*it.quantity); tax=q(line*Decimal(str(p.tax_rate))/Decimal("100"))
-        subtotal+=line; tax_total+=tax; lines.append((p,it,line))
-    subtotal=q(subtotal); tax_total=q(tax_total)
-    discount_total=q((subtotal+tax_total)*data.discount_percent/Decimal("100"))
-    total=q(subtotal+tax_total-discount_total)
-    today=datetime.now(timezone.utc).strftime("%Y%m%d")
-    count=db.query(Order).filter(Order.order_number.like(f"CMD-{today}-%")).count()
-    order=Order(order_number=f"CMD-{today}-{count+1:04d}",order_type=data.order_type,
-      table_number=table.name if table else data.table_number,table_id=data.table_id,
-      waiter_id=data.waiter_id or (table.waiter_id if table else None),
-      customer_name=data.customer_name,status="DRAFT",discount_percent=data.discount_percent,subtotal=subtotal,
-      tax_total=tax_total,discount_total=discount_total,total=total,created_by=user.id)
-    db.add(order); db.flush()
-    for p,it,line in lines:
-        db.add(OrderItem(order_id=order.id,product_id=p.id,product_name=p.name,unit_price=p.price,tax_rate=p.tax_rate,quantity=it.quantity,note=it.note,line_total=line))
-    audit(db,user.id,"order_created","order",order.id,{"order_number":order.order_number,"total":str(total)})
-    if data.discount_percent>0: audit(db,user.id,"discount_applied","order",order.id,{"discount_percent":str(data.discount_percent)})
-    if table: table.status="OCCUPIED"
+    order=create_order_record(db,order_type=data.order_type,items=data.items,user_id=user.id,
+      table=table,table_number=data.table_number,waiter_id=data.waiter_id,
+      customer_name=data.customer_name,discount_percent=data.discount_percent,source="POS")
     db.commit(); db.refresh(order); return order_out(order)
 @router.get("")
 def list_orders(status:str|None=None,db:Session=Depends(get_db),user=Depends(require_perm("orders.view"))):

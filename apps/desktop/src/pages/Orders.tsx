@@ -90,6 +90,7 @@ function OrderDetail({ orderId }: { orderId: number }) {
         <h2 className="text-lg font-bold">Commande {order.order_number}</h2>
         <Badge tone={statusTone(order.status)}>{STATUS_LABELS[order.status]}</Badge>
         <Badge>{paymentStatusLabel(order.payment_status)}</Badge>
+        {order.source === 'QR' && <Badge tone="blue">Commande QR</Badge>}
       </div>
       <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
         {ORDER_TYPE_LABELS[order.order_type]}

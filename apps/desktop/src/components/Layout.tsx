@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../stores/auth';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../api/client';
 
 const THEME_KEY = 'rms_theme';
 
@@ -35,6 +37,8 @@ const NAV: NavItem[] = [
   { to: '/stock', label: 'Stock', permission: 'inventory.view' },
   { to: '/recettes', label: 'Recettes', permission: 'recipes.view' },
   { to: '/fournisseurs', label: 'Fournisseurs & achats', permission: 'suppliers.view' },
+  { to: '/qr', label: 'QR codes', permission: 'qr.view' },
+  { to: '/notifications', label: 'Notifications' },
   { to: '/audit', label: 'Audit', permission: 'audit.view' },
   { to: '/parametres', label: 'Paramètres / Compte' },
 ];
@@ -47,6 +51,11 @@ export default function Layout() {
   const navigate = useNavigate();
 
   const items = NAV.filter((item) => !item.permission || hasPermission(item.permission));
+  const notifQ = useQuery({
+    queryKey: ['notifications'], queryFn: api.notifications,
+    refetchInterval: 15_000, enabled: Boolean(user),
+  });
+  const unread = notifQ.data?.unread_count ?? 0;
 
   return (
     <div className="flex h-full">
@@ -75,6 +84,9 @@ export default function Layout() {
               }
             >
               {item.label}
+              {item.to === '/notifications' && unread > 0 && (
+                <span className="ml-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">{unread}</span>
+              )}
             </NavLink>
           ))}
         </nav>

@@ -119,3 +119,15 @@ zéro — c'est normal, ce ne sont pas des chiffres de démonstration.
   manager tracée dans l'audit).
 - **Fournisseurs & achats** : fournisseurs, bons de commande, réception
   partielle ou totale qui met le stock et le coût moyen à jour.
+
+## Commande par QR code (Milestone 3.5)
+
+- **QR codes** (menu latéral) : générer/régénérer/désactiver le QR de chaque
+  table, télécharger le PNG ou l'imprimer, régler l'activation, la
+  confirmation du personnel avant cuisine, le QR à emporter et l'URL publique.
+  Le code n'est affiché qu'une fois ; régénérer invalide l'ancien.
+- Le client scanne, voit le menu sur son téléphone (sans compte), commande
+  avec notes par plat, et suit sa commande sur la même page.
+- **Notifications** : chaque commande QR crée une notification (badge rouge
+  dans le menu) ; la commande apparaît dans Commandes avec le badge « QR »,
+  en brouillon si la confirmation du personnel est activée.

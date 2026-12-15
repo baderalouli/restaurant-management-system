@@ -14,6 +14,9 @@ import Reservations from './pages/Reservations';
 import Inventory from './pages/Inventory';
 import Recipes from './pages/Recipes';
 import Suppliers from './pages/Suppliers';
+import QrAdmin from './pages/QrAdmin';
+import Notifications from './pages/Notifications';
+import PublicMenu from './pages/PublicMenu';
 import Settings from './pages/Settings';
 import Audit from './pages/Audit';
 
@@ -40,6 +43,7 @@ export default function App() {
       <HashRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/menu/:token" element={<PublicMenu />} />
           <Route
             element={
               <RequireAuth>
@@ -56,6 +60,8 @@ export default function App() {
             <Route path="stock" element={<RequirePermission permission="inventory.view"><Inventory /></RequirePermission>} />
             <Route path="recettes" element={<RequirePermission permission="recipes.view"><Recipes /></RequirePermission>} />
             <Route path="fournisseurs" element={<RequirePermission permission="suppliers.view"><Suppliers /></RequirePermission>} />
+            <Route path="qr" element={<RequirePermission permission="qr.view"><QrAdmin /></RequirePermission>} />
+            <Route path="notifications" element={<Notifications />} />
             <Route path="reservations" element={<RequirePermission permission="reservations.view"><Reservations /></RequirePermission>} />
             <Route
               path="audit"

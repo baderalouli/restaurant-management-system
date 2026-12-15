@@ -172,3 +172,16 @@ Purchase receipt validates all lines before applying any, then updates stock
 and weighted-average cost. RBAC: `inventory.view/manage/adjust/override`,
 `recipes.view/manage`, `suppliers.view/manage`, `purchases.view/manage`
 (INVENTORY_MANAGER has all except override; override is manager-and-above).
+
+## Milestone 3.5 — QR ordering
+
+`app/services/qr.py`: signed opaque tokens (`qr_<random>.<hmac>`, only the
+SHA-256 hash is stored; regenerate deactivates predecessors), settings in
+`app_settings`, in-memory rate limiting for public endpoints.
+`app/services/orders.py` is the single order-creation path shared by POS and
+QR (server-side Decimal totals; client prices never read). Public endpoints
+(`/api/public/menu`, `/api/public/orders`, `/api/public/orders/{tracking}`)
+are token-bound and unauthenticated; tracking uses a separate secret token
+(hash-only). Idempotency keys are unique in DB, so concurrent duplicate
+submissions resolve to one order. New QR orders create a `staff_notifications`
+row. RBAC: `qr.view` (cashier/waiter+), `qr.manage` (manager+).
