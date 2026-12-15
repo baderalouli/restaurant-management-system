@@ -134,18 +134,41 @@ milestone begins; see `DEVELOPMENT_PLAN.md` for sequencing.
 > (160 modules); alembic head `0004_qr_ordering` on fresh SQLite.
 > Playwright browser E2E not run (no browser harness here) — API-level E2E instead.
 
-### Milestone 4 — Cash, customers, delivery, employees
+### Milestone 4 — Cash, customers, delivery, employees ✅ verified 2026-12-15
 
-- [ ] Cash sessions: open float, close count, variance, Z-report (§ cash)
-- [ ] Customers: profiles, order history, loyalty points (§ customers)
-- [ ] Delivery: zones/fees, driver assignment, delivery status flow (§ delivery)
-- [ ] Employees: profiles, role management UI, shifts/attendance (§ employees)
+- [x] Cash sessions: open float (one open session, 409 on second), append-only
+      movements (IN/OUT/EXPENSE/WITHDRAWAL), payments auto-attached to the open
+      session, close with counted cash + server-side variance, Z-report;
+      closed session cannot be closed/moved again (409)
+- [x] Refunds as negative payment rows with mandatory reason + `payments.refund`
+      (financial records never deleted); order shows REFUNDED state
+- [x] Customers: CRUD (unique phone, soft delete), order history + total spent,
+      loyalty ledger (append-only): earn 1 pt / full 10 MAD on order completion
+      (once per order), manual adjust/redeem with `loyalty.adjust`, no negative
+- [x] Delivery: zones (fee/min order/ETA), fee snapshot added to order total
+      (Decimal recalc), driver assignment (DELIVERY_DRIVER role enforced),
+      status flow PENDING→ASSIGNED→PICKED_UP→ON_THE_WAY→DELIVERED (+FAILED/
+      CANCELLED), drivers only see/act on their own deliveries
+- [x] Employees: profiles, optional login account creation (`users.manage`),
+      role changes audited, shifts with overlap protection, attendance
+      clock-in/out (double clock-in 409, worked minutes computed)
+- [x] Alembic `0005_cash_customers_delivery_employees`; French Caisse / Clients /
+      Livraison / Employés screens; seed adds `driver` user, zones, employees
 
-### Milestone 5 — Reports & BI (§ reports, BI)
+### Milestone 5 — Reports & BI (§ reports, BI) ✅ verified 2026-12-15
 
-- [ ] Sales reports by period/product/category/waiter/payment method
-- [ ] Tax report; inventory valuation and consumption reports
-- [ ] CSV/PDF export; dashboard charts; scheduled report e-mail (optional)
+- [x] Sales reports by period/day/product/category/waiter/payment method
+      (cancelled orders excluded; reconciles exactly with orders/payments)
+- [x] Tax report (base + tax by rate); inventory valuation + low-stock report
+- [x] CSV + PDF export (real files, figures inside); French Rapports screen
+- [ ] Dashboard charts; scheduled report e-mail (optional, deferred)
+
+> Verification 2026-12-15 (M4+M5): `pytest tests/backend -q --cov=app` →
+> **41 passed** (33 + 6 M4 + 2 M5), coverage **89%**; `npm test` → **5 passed**;
+> `npm run build` → **passed** (165 modules); alembic head
+> `0005_cash_customers_delivery_employees` on fresh SQLite; seed run twice
+> idempotent (7 users, 7 employees, 2 zones); live uvicorn smoke (health,
+> cash current, customers, reports) OK.
 
 ### Milestone 6 — Backup, notifications, real-time (§ backup, notifications)
 

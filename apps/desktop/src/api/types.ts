@@ -171,3 +171,101 @@ export interface StaffNotification {
   id: number; type: string; title: string; message: string;
   order_id: number | null; is_read: boolean; created_at: string | null;
 }
+
+/* ---- Milestone 4+5 : caisse, clients, livraison, employés, rapports ---- */
+/** Montants : Decimal sérialisés en chaînes par le backend. */
+export type Money = string;
+
+export interface CashSession {
+  id: number; status: string; opening_float: Money;
+  opened_by: number | null; opened_by_name: string | null; opened_at: string | null;
+  closed_by: number | null; closed_at: string | null;
+  counted_cash: Money | null; expected_cash: Money | null; variance: Money | null;
+  notes: string | null;
+  cash_sales: Money; card_sales: Money; mixed_sales: Money; refunds: Money;
+  movements_in: Money; movements_out: Money;
+}
+export type CashMovementType = 'IN' | 'OUT' | 'EXPENSE' | 'WITHDRAWAL';
+export interface ZReport extends CashSession {
+  payments_by_method: { CASH: Money; CARD: Money; MIXED: Money };
+  orders_count: number; refunds_total: Money;
+}
+
+export interface Customer {
+  id: number; name: string; phone: string | null; email: string | null;
+  address: string | null; notes: string | null; loyalty_points: number;
+  orders_count: number; total_spent: Money; is_active: boolean; created_at: string | null;
+}
+export interface CustomerOrder {
+  id: number; order_number: string; status: string; total: Money;
+  payment_status: string; created_at: string | null;
+}
+export interface LoyaltyTransaction {
+  id: number; points_delta: number; reason: string | null;
+  order_id: number | null; created_at: string | null;
+}
+export interface CustomerDetail extends Customer {
+  orders: CustomerOrder[]; loyalty_transactions: LoyaltyTransaction[];
+}
+export interface CustomerPayload {
+  name: string; phone?: string | null; email?: string | null;
+  address?: string | null; notes?: string | null;
+}
+
+export interface DeliveryZone {
+  id: number; name: string; fee: Money; min_order: Money;
+  estimated_minutes: number; is_active: boolean;
+}
+export type DeliveryStatus =
+  | 'PENDING' | 'ASSIGNED' | 'PICKED_UP' | 'ON_THE_WAY' | 'DELIVERED' | 'CANCELLED' | 'FAILED';
+export interface Delivery {
+  id: number; order_id: number; order_number: string | null; order_total: Money | null;
+  payment_status: string | null; customer_id: number | null; customer_name: string | null;
+  zone_id: number | null; zone_name: string | null;
+  driver_id: number | null; driver_name: string | null;
+  address: string | null; phone: string | null; fee: Money;
+  status: DeliveryStatus; payment_on_delivery: boolean; notes: string | null;
+  created_at: string | null; assigned_at: string | null;
+  picked_up_at: string | null; delivered_at: string | null;
+}
+export interface DeliveryDriver { id: number; full_name: string; username: string }
+
+export interface Employee {
+  id: number; user_id: number | null; username: string | null; full_name: string;
+  phone: string | null; email: string | null; position: string | null;
+  hire_date: string | null; base_salary: Money | null; is_active: boolean; roles: string[];
+}
+export interface EmployeePayload {
+  full_name: string; phone?: string | null; email?: string | null; position?: string | null;
+  hire_date?: string | null; base_salary?: number | null;
+  username?: string; password?: string; roles?: string[];
+}
+export interface Shift {
+  id: number; employee_id: number; employee_name: string | null;
+  starts_at: string; ends_at: string; role_label: string | null;
+  status: string; notes: string | null;
+}
+export interface Attendance {
+  id: number; employee_id: number; employee_name: string | null;
+  clock_in: string | null; clock_out: string | null;
+  worked_minutes: number | null; notes: string | null;
+}
+
+export interface SalesReport {
+  orders_count: number; revenue: Money; tax_total: Money; discount_total: Money;
+  delivery_fees: Money; average_order: Money;
+  by_day: { day: string; orders: number; revenue: Money }[];
+  by_product: { name: string; quantity: number; revenue: Money }[];
+  by_category: { name: string; quantity: number; revenue: Money }[];
+  by_waiter: { name: string; orders: number; revenue: Money }[];
+  by_payment_method: { method: string; count: number; amount: Money }[];
+}
+export interface TaxReport {
+  taxable_base: Money; tax_total: Money;
+  by_rate: { rate: string | number; base: Money; tax: Money }[];
+}
+export interface InventoryReport {
+  total_value: Money; low_stock_count: number;
+  items: { name: string; unit: string; current_stock: string | number;
+    min_stock: string | number; unit_cost: Money; value: Money; low_stock: boolean }[];
+}

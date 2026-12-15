@@ -4,6 +4,10 @@ import type {
   DiningArea, RestaurantTable, TableStatus, Reservation, StaffMember,
   Ingredient, StockMovement, Recipe, Supplier, PurchaseOrder,
   QrSettings, QrTableStatus, PublicMenu, PublicOrderResult, StaffNotification,
+  CashSession, CashMovementType, ZReport, Customer, CustomerDetail, CustomerPayload,
+  DeliveryZone, Delivery, DeliveryStatus, DeliveryDriver,
+  Employee, EmployeePayload, Shift, Attendance,
+  SalesReport, TaxReport, InventoryReport,
 } from './types';
 
 export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, '');
@@ -172,9 +176,102 @@ export const api = {
   markAllNotificationsRead: () =>
     request<{ ok: boolean }>('/api/notifications/read-all', { method: 'POST' }),
 
+  refundOrder: (id: number, amount: number, method: 'CASH' | 'CARD', reason: string) =>
+    request<Order>(`/api/orders/${id}/refund`, { method: 'POST', body: JSON.stringify({ amount, method, reason }) }),
+
+  cashSessions: (status?: string) => request<CashSession[]>(`/api/cash/sessions${qs({ status })}`),
+  currentCashSession: () => request<CashSession | null>('/api/cash/sessions/current'),
+  openCashSession: (opening_float: number, notes?: string) =>
+    request<CashSession>('/api/cash/sessions', { method: 'POST', body: JSON.stringify({ opening_float, ...(notes ? { notes } : {}) }) }),
+  cashMovement: (id: number, movement_type: CashMovementType, amount: number, reason: string) =>
+    request<CashSession>(`/api/cash/sessions/${id}/movements`, { method: 'POST', body: JSON.stringify({ movement_type, amount, reason }) }),
+  closeCashSession: (id: number, counted_cash: number, notes?: string) =>
+    request<CashSession>(`/api/cash/sessions/${id}/close`, { method: 'POST', body: JSON.stringify({ counted_cash, ...(notes ? { notes } : {}) }) }),
+  zReport: (id: number) => request<ZReport>(`/api/cash/sessions/${id}/z-report`),
+
+  customers: (search?: string) => request<Customer[]>(`/api/customers${qs({ search })}`),
+  customer: (id: number) => request<CustomerDetail>(`/api/customers/${id}`),
+  createCustomer: (payload: CustomerPayload) =>
+    request<Customer>('/api/customers', { method: 'POST', body: JSON.stringify(payload) }),
+  updateCustomer: (id: number, payload: CustomerPayload) =>
+    request<Customer>(`/api/customers/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteCustomer: (id: number) => request<unknown>(`/api/customers/${id}`, { method: 'DELETE' }),
+  adjustLoyalty: (id: number, points_delta: number, reason: string) =>
+    request<unknown>(`/api/customers/${id}/loyalty`, { method: 'POST', body: JSON.stringify({ points_delta, reason }) }),
+
+  deliveryZones: () => request<DeliveryZone[]>('/api/delivery/zones'),
+  createDeliveryZone: (payload: { name: string; fee: number; min_order: number; estimated_minutes: number; is_active?: boolean }) =>
+    request<DeliveryZone>('/api/delivery/zones', { method: 'POST', body: JSON.stringify(payload) }),
+  updateDeliveryZone: (id: number, payload: { name: string; fee: number; min_order: number; estimated_minutes: number; is_active?: boolean }) =>
+    request<DeliveryZone>(`/api/delivery/zones/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteDeliveryZone: (id: number) => request<unknown>(`/api/delivery/zones/${id}`, { method: 'DELETE' }),
+  deliveries: (status?: DeliveryStatus) => request<Delivery[]>(`/api/delivery${qs({ status })}`),
+  createDelivery: (payload: Record<string, unknown>) =>
+    request<Delivery>('/api/delivery', { method: 'POST', body: JSON.stringify(payload) }),
+  assignDelivery: (id: number, driver_id: number) =>
+    request<Delivery>(`/api/delivery/${id}/assign`, { method: 'POST', body: JSON.stringify({ driver_id }) }),
+  deliveryTransition: (id: number, to_status: DeliveryStatus) =>
+    request<Delivery>(`/api/delivery/${id}/transition`, { method: 'POST', body: JSON.stringify({ to_status }) }),
+  deliveryDrivers: () => request<DeliveryDriver[]>('/api/delivery/drivers'),
+
+  employees: () => request<Employee[]>('/api/employees'),
+  createEmployee: (payload: EmployeePayload) =>
+    request<Employee>('/api/employees', { method: 'POST', body: JSON.stringify(payload) }),
+  updateEmployee: (id: number, payload: EmployeePayload) =>
+    request<Employee>(`/api/employees/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteEmployee: (id: number) => request<unknown>(`/api/employees/${id}`, { method: 'DELETE' }),
+  setEmployeeRoles: (id: number, roles: string[]) =>
+    request<unknown>(`/api/employees/${id}/roles`, { method: 'PUT', body: JSON.stringify({ roles }) }),
+  shifts: (employee_id?: number) => request<Shift[]>(`/api/employees/shifts${qs({ employee_id })}`),
+  createShift: (payload: { employee_id: number; starts_at: string; ends_at: string; role_label?: string; notes?: string }) =>
+    request<Shift>('/api/employees/shifts', { method: 'POST', body: JSON.stringify(payload) }),
+  cancelShift: (id: number) => request<unknown>(`/api/employees/shifts/${id}/cancel`, { method: 'POST' }),
+  attendance: (employee_id?: number) => request<Attendance[]>(`/api/employees/attendance${qs({ employee_id })}`),
+  clockIn: (employee_id: number) =>
+    request<Attendance>('/api/employees/attendance/clock-in', { method: 'POST', body: JSON.stringify({ employee_id }) }),
+  clockOut: (employee_id: number) =>
+    request<Attendance>('/api/employees/attendance/clock-out', { method: 'POST', body: JSON.stringify({ employee_id }) }),
+
+  salesReport: (date_from: string, date_to: string) =>
+    request<SalesReport>(`/api/reports/sales${qs({ date_from, date_to })}`),
+  taxReport: (date_from: string, date_to: string) =>
+    request<TaxReport>(`/api/reports/tax${qs({ date_from, date_to })}`),
+  inventoryReport: () => request<InventoryReport>('/api/reports/inventory'),
+
   dashboard: () => request<DashboardSummary>('/api/dashboard/summary'),
   audit: () => request<AuditEntry[]>('/api/audit'),
 };
+
+/** Télécharge un fichier binaire authentifié (rapports CSV/PDF) via blob. */
+export async function downloadReport(kind: 'csv' | 'pdf', date_from: string, date_to: string): Promise<void> {
+  const token = localStorage.getItem(TOKEN_KEY);
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/api/reports/sales.${kind}${qs({ date_from, date_to })}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } catch {
+    throw new ApiError(0, `Serveur injoignable (${API_URL}). Vérifiez que le backend est démarré.`);
+  }
+  if (res.status === 401) {
+    const body = await res.json().catch(() => null);
+    onUnauthorized?.();
+    throw new ApiError(401, parseDetail(body, 401) || 'Session expirée, veuillez vous reconnecter.');
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(res.status, parseDetail(body, res.status));
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `rapport-ventes-${date_from}-${date_to}.${kind}`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
 
 /** API publique QR : aucun jeton d'authentification n'est envoyé. */
 async function publicRequest<T>(path: string, init: RequestInit = {}): Promise<T> {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
+import { useAuth } from '../stores/auth';
 import type { Order, OrderStatus, PaymentMethod, Receipt } from '../api/types';
 import {
   ALL_STATUSES, formatDateTime, formatMAD, NEXT_STATUSES, ORDER_TYPE_LABELS,
@@ -52,6 +53,8 @@ function OrderDetail({ orderId }: { orderId: number }) {
   const [amount, setAmount] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const canRefund = useAuth((s) => s.hasPermission)('payments.refund');
+  const [refund, setRefund] = useState<{ amount: string; method: 'CASH' | 'CARD'; reason: string } | null>(null);
 
   const q = useQuery({ queryKey: ['order', orderId], queryFn: () => api.order(orderId) });
 
@@ -70,6 +73,11 @@ function OrderDetail({ orderId }: { orderId: number }) {
   const paymentMut = useMutation({
     mutationFn: () => api.addPayment(orderId, method, Number(amount)),
     onSuccess: () => { setError(null); setAmount(''); invalidate(); },
+    onError,
+  });
+  const refundMut = useMutation({
+    mutationFn: () => api.refundOrder(orderId, Number(refund?.amount), refund?.method ?? 'CASH', refund?.reason.trim() ?? ''),
+    onSuccess: () => { setError(null); setRefund(null); invalidate(); },
     onError,
   });
   const receiptMut = useMutation({
@@ -171,6 +179,49 @@ function OrderDetail({ orderId }: { orderId: number }) {
               {paymentMut.isPending ? 'Encaissement…' : 'Encaisser'}
             </Button>
           </div>
+        </div>
+      )}
+
+      {canRefund && order.status !== 'CANCELLED' && Number(order.amount_paid) > 0 && (
+        <div className="mt-4 border-t border-stone-200 pt-4 dark:border-stone-800">
+          <h3 className="mb-2 text-sm font-semibold">Remboursement</h3>
+          {!refund ? (
+            <Button variant="danger" onClick={() => setRefund({ amount: '', method: 'CASH', reason: '' })}>
+              Rembourser…
+            </Button>
+          ) : (
+            <div>
+              <div className="flex flex-wrap items-end gap-2">
+                <div>
+                  <Label>Moyen de remboursement</Label>
+                  <Select value={refund.method} onChange={(e) => setRefund({ ...refund, method: e.target.value as 'CASH' | 'CARD' })}>
+                    <option value="CASH">{PAYMENT_METHOD_LABELS.CASH}</option>
+                    <option value="CARD">{PAYMENT_METHOD_LABELS.CARD}</option>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Montant (MAD)</Label>
+                  <Input type="number" min="0" step="0.01" value={refund.amount}
+                         onChange={(e) => setRefund({ ...refund, amount: e.target.value })}
+                         placeholder={Number(order.amount_paid).toFixed(2)} className="w-36" />
+                </div>
+                <div className="min-w-44 flex-1">
+                  <Label>Motif</Label>
+                  <Input value={refund.reason} onChange={(e) => setRefund({ ...refund, reason: e.target.value })}
+                         placeholder="Ex. plat retourné" />
+                </div>
+              </div>
+              <div className="mt-3 flex gap-2">
+                <Button variant="danger"
+                        disabled={refundMut.isPending || !(Number(refund.amount) > 0)
+                          || Number(refund.amount) > Number(order.amount_paid) || refund.reason.trim() === ''}
+                        onClick={() => refundMut.mutate()}>
+                  {refundMut.isPending ? 'Remboursement…' : 'Confirmer le remboursement'}
+                </Button>
+                <Button variant="secondary" onClick={() => setRefund(null)}>Retour</Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

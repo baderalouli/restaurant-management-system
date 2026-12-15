@@ -82,3 +82,36 @@ export const RESERVATION_STATUS_LABELS: Record<ReservationStatus, string> = {
   PENDING: 'En attente', CONFIRMED: 'Confirmée', SEATED: 'Installée',
   CANCELLED: 'Annulée', NO_SHOW: 'Absent (no-show)',
 };
+
+export const CASH_SESSION_STATUS_LABELS: Record<string, string> = {
+  OPEN: 'Ouverte', CLOSED: 'Fermée',
+};
+export const CASH_MOVEMENT_LABELS: Record<string, string> = {
+  IN: 'Entrée de caisse', OUT: 'Sortie de caisse',
+  EXPENSE: 'Dépense', WITHDRAWAL: 'Retrait',
+};
+export const DELIVERY_STATUS_LABELS: Record<string, string> = {
+  PENDING: 'En attente', ASSIGNED: 'Assignée', PICKED_UP: 'Récupérée',
+  ON_THE_WAY: 'En route', DELIVERED: 'Livrée', CANCELLED: 'Annulée', FAILED: 'Échec',
+};
+/** Transitions de livraison valides (le backend reste l'autorité). */
+export const DELIVERY_NEXT_STATUSES: Record<string, string[]> = {
+  PENDING: ['CANCELLED', 'FAILED'],
+  ASSIGNED: ['PICKED_UP', 'CANCELLED', 'FAILED'],
+  PICKED_UP: ['ON_THE_WAY', 'FAILED'],
+  ON_THE_WAY: ['DELIVERED', 'FAILED'],
+  DELIVERED: [], CANCELLED: [], FAILED: [],
+};
+export const DELIVERY_TRANSITION_LABELS: Record<string, string> = {
+  PICKED_UP: 'Récupérée par le livreur', ON_THE_WAY: 'En route',
+  DELIVERED: 'Marquer livrée', CANCELLED: 'Annuler', FAILED: 'Marquer échec',
+};
+export const SHIFT_STATUS_LABELS: Record<string, string> = {
+  SCHEDULED: 'Planifié', COMPLETED: 'Terminé', CANCELLED: 'Annulé',
+};
+export function formatDate(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat('fr-MA', { dateStyle: 'short' }).format(d);
+}

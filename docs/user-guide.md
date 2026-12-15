@@ -90,10 +90,17 @@ zéro — c'est normal, ce ne sont pas des chiffres de démonstration.
   confirmation, installation du client (ouvre une commande sur la table),
   annulation / absent.
 - **À venir :** stock, recettes (fiches techniques) et fournisseurs.
-- **À venir :** ouverture/fermeture de caisse et rapport de fin de journée (Z).
-- **À venir :** fiches clients et fidélité, gestion des livraisons et des livreurs.
-- **À venir :** gestion des employés et des horaires.
-- **À venir :** rapports détaillés et statistiques avancées.
+- **Caisse :** ouverture avec fond, mouvements (entrée/sortie/dépense),
+  fermeture avec comptage et écart calculé, rapport Z imprimable.
+  Les remboursements sont des écritures négatives avec motif (manager).
+- **Clients :** fiches clients, historique des commandes, points de fidélité
+  (1 point par tranche de 10 MAD sur commande terminée).
+- **Livraison :** zones et frais, assignation du livreur, suivi des statuts
+  jusqu'à la livraison.
+- **Employés :** fiches, comptes et rôles, horaires (shifts), pointage
+  entrée/sortie.
+- **Rapports :** ventes par période/produit/catégorie/serveur/paiement,
+  TVA, valeur du stock, exports CSV et PDF.
 - **À venir :** sauvegardes automatiques, mode hors-ligne, notifications.
 - **À venir :** installateur Windows et imprimantes thermiques de caisse/cuisine.
 

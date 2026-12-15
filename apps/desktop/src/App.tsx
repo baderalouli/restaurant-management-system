@@ -19,6 +19,11 @@ import Notifications from './pages/Notifications';
 import PublicMenu from './pages/PublicMenu';
 import Settings from './pages/Settings';
 import Audit from './pages/Audit';
+import Caisse from './pages/Caisse';
+import Clients from './pages/Clients';
+import Livraison from './pages/Livraison';
+import Employes from './pages/Employes';
+import Rapports from './pages/Rapports';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 10_000 } },
@@ -71,6 +76,11 @@ export default function App() {
                 </RequirePermission>
               }
             />
+            <Route path="caisse" element={<RequirePermission permission="cash.view"><Caisse /></RequirePermission>} />
+            <Route path="clients" element={<RequirePermission permission="customers.view"><Clients /></RequirePermission>} />
+            <Route path="livraison" element={<RequirePermission permission="delivery.view"><Livraison /></RequirePermission>} />
+            <Route path="employes" element={<RequirePermission permission="employees.view"><Employes /></RequirePermission>} />
+            <Route path="rapports" element={<RequirePermission permission="reports.view"><Rapports /></RequirePermission>} />
             <Route path="parametres" element={<Settings />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

@@ -1,4 +1,4 @@
-# Test report — 2026-12-15 (Milestones 3 + 3.5 QR)
+# Test report — 2026-12-15 (Milestones 4 + 5, cumulative)
 
 All numbers below are from commands actually run on 2026-12-15.
 
@@ -58,3 +58,24 @@ environment; this is stated honestly rather than simulated.
 2. **Layout unread-badge** JSX insertion missed its anchor, leaving an unused
    variable — caught by `tsc` in `npm run build`, fixed.
 3. POS free-text table number replaced by real table selection (M2 gap).
+
+## Milestones 4 + 5 run (2026-12-15)
+
+```
+cd apps/backend && .venv/bin/python -m pytest ../../tests/backend -q --cov=app
+→ 41 passed, 1 warning (Starlette deprecation), TOTAL coverage 89%
+cd apps/desktop && npm test → 5 passed; npm run build → passed (165 modules)
+```
+
+| Suite | Tests | Covers |
+|---|---|---|
+| `test_m4_operations.py` | 6 | cash session lifecycle/variance −5.00/Z-report/double-close 409, refund negative payment + REFUNDED + RBAC, customers CRUD/unique phone/loyalty earn 11 pts + redeem + history, delivery zone fee in total 125.00/lifecycle/driver scope, min-order 422, employees/account creation/role audit/shift overlap/attendance |
+| `test_m5_reports.py` | 2 | sales reconciliation (Δrevenue +220.00, Δtax +20.00, cancelled excluded), CSV/PDF real content, tax by rate, inventory valuation sums |
+
+New-module coverage: `api/routes/reports.py` 100%, `services/operations.py`
+92%, `api/routes/payments.py` 100%. Overall 89% (down from 91%: larger
+operations route surface, mainly untested error branches).
+Migrations: alembic head `0005_cash_customers_delivery_employees` on fresh
+SQLite; seed twice idempotent (7 users, 7 employees, 2 zones, demo customer).
+Live smoke: uvicorn + login + `/api/health`, cash current, customers,
+reports/sales all OK. Playwright still not run (no browser harness).

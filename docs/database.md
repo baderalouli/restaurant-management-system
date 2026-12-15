@@ -171,3 +171,17 @@ the same transaction; negative stock is rejected unless
 `token_hash` unique, active flag, expiry, last used), `staff_notifications`.
 `orders` gains `source` (POS/QR), `idempotency_key` (unique) and
 `tracking_token_hash` (unique). Migration: `0004_qr_ordering`.
+
+## Milestone 4 tables (2026-12-15, migration `0005_cash_customers_delivery_employees`)
+
+`cash_sessions` (OPEN/CLOSED, opening float, counted/expected/variance Decimal),
+`cash_movements` (append-only IN/OUT/EXPENSE/WITHDRAWAL with reason),
+`customers` (unique phone, soft delete, cached `loyalty_points`),
+`loyalty_transactions` (append-only ledger, optional order link),
+`delivery_zones` (fee/min order/ETA), `deliveries` (unique order, fee snapshot,
+status lifecycle, driver, timestamps), `employees` (optional unique user link,
+position, base salary), `shifts` (overlap-checked), `attendance`
+(clock-in/out). `orders` gains `customer_id` + `delivery_fee` (included in
+server-side total recalculation); `payments` gains `cash_session_id` + `reason`
+(refunds are negative payment rows — never deleted). Reports (M5) add no
+tables: they aggregate orders/payments/ingredients.

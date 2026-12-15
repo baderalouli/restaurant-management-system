@@ -38,6 +38,11 @@ const NAV: NavItem[] = [
   { to: '/recettes', label: 'Recettes', permission: 'recipes.view' },
   { to: '/fournisseurs', label: 'Fournisseurs & achats', permission: 'suppliers.view' },
   { to: '/qr', label: 'QR codes', permission: 'qr.view' },
+  { to: '/caisse', label: 'Caisse', permission: 'cash.view' },
+  { to: '/clients', label: 'Clients', permission: 'customers.view' },
+  { to: '/livraison', label: 'Livraison', permission: 'delivery.view' },
+  { to: '/employes', label: 'Employés', permission: 'employees.view' },
+  { to: '/rapports', label: 'Rapports', permission: 'reports.view' },
   { to: '/notifications', label: 'Notifications' },
   { to: '/audit', label: 'Audit', permission: 'audit.view' },
   { to: '/parametres', label: 'Paramètres / Compte' },
@@ -69,7 +74,7 @@ export default function Layout() {
             </p>
           )}
         </div>
-        <nav className="flex-1 space-y-1 p-3">
+        <nav className="flex-1 space-y-1 overflow-y-auto p-3">
           {items.map((item) => (
             <NavLink
               key={item.to}

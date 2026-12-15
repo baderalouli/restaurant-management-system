@@ -116,7 +116,7 @@ tests (backend + frontend Vitest + API-level E2E).
 
 **Status: ✅ DONE 2026-12-15** — 33 pytest passed (91% coverage), 5 Vitest
 passed, build passed (160 modules), Alembic `0004_qr_ordering`.
-Next: Milestone 4 (cash, customers, delivery, employees).
+Next: Milestone 4 (cash, customers, delivery, employees) — **DONE 2026-12-15**, then Milestone 5 reports — **DONE 2026-12-15**.
 
 ### Milestone 4 — Cash, customers, delivery, employees
 
@@ -129,6 +129,10 @@ Definition of done: a cash session cannot be closed twice and its variance is co
 server-side (tested); delivery order lifecycle is enforced by its state machine;
 employee role changes are audited; customer history matches their orders.
 
+**Status: ✅ DONE 2026-12-15** — cash sessions/movements/Z-report, refunds as
+negative payments, customers + loyalty ledger, delivery zones/drivers/lifecycle,
+employees/shifts/attendance; 6 new tests (39 total at that point).
+
 ### Milestone 5 — Reports & BI
 
 Scope: sales by period/product/category/waiter, payment-method breakdown, tax report,
@@ -137,6 +141,10 @@ reconciled against orders/payments.
 
 Definition of done: report totals reconcile exactly with raw order/payment data on a
 seeded dataset (tested); exports open correctly; heavy queries are indexed/paginated.
+
+**Status: ✅ DONE 2026-12-15** (charts + scheduled e-mail deferred) — sales/tax/
+inventory reports + CSV/PDF export; 41 pytest passed, 89% coverage, build passed
+(165 modules). Next: Milestone 6 (backup, notifications, real-time).
 
 ### Milestone 6 — Backup, notifications, real-time
 

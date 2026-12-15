@@ -185,3 +185,18 @@ are token-bound and unauthenticated; tracking uses a separate secret token
 (hash-only). Idempotency keys are unique in DB, so concurrent duplicate
 submissions resolve to one order. New QR orders create a `staff_notifications`
 row. RBAC: `qr.view` (cashier/waiter+), `qr.manage` (manager+).
+
+## Milestones 4–5 — operations + reports
+
+`app/api/routes/operations.py` (cash, customers/loyalty, delivery, employees)
++ `app/services/operations.py` (expected-cash computation: float + CASH
+payments incl. negative refunds + IN − OUT/EXPENSE/WITHDRAWAL movements;
+loyalty earning 1 pt/10 MAD once per completed order, ledger-guarded).
+Payments auto-attach to the single OPEN cash session when one exists.
+Delivery fee is snapshotted from the zone onto `orders.delivery_fee` and
+included in `recalc_order`. Drivers are scoped to their own deliveries.
+`app/api/routes/reports.py` aggregates orders/payments (cancelled excluded)
+for sales/tax reports and ingredients for valuation; CSV (UTF-8 BOM, `;`)
+and a dependency-free minimal PDF are generated server-side. RBAC:
+`cash.*`, `payments.refund`, `customers.*`, `loyalty.adjust`, `delivery.*`,
+`employees.*`, `shifts.*`, `attendance.*`, `reports.view` — all audited.

@@ -6,6 +6,32 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow
 
 ## [Unreleased]
 
+### Added — Milestone 4 cash/customers/delivery/employees + Milestone 5 reports (verified 2026-12-15)
+
+- Cash sessions: open float (single open session), append-only drawer
+  movements, payments auto-attached to the open session, close with counted
+  cash and server-side Decimal variance, Z-report. Refunds are negative
+  payment rows with mandatory reason (`payments.refund`) — financial records
+  are never deleted.
+- Customers (unique phone, soft delete, order history, total spent) and an
+  append-only loyalty ledger: 1 point per full 10 MAD earned once per
+  completed order, manual adjust/redeem (`loyalty.adjust`), never negative.
+- Delivery zones (fee/minimum/ETA), fee snapshot added to the order total,
+  driver assignment restricted to DELIVERY_DRIVER accounts, enforced status
+  lifecycle, drivers scoped to their own deliveries.
+- Employees with optional login-account creation, audited role changes
+  (`users.manage`), shifts with overlap protection, attendance clock-in/out.
+- Reports: sales by period/day/product/category/waiter/payment method
+  (cancelled excluded, reconciles with raw data), tax by rate, inventory
+  valuation; CSV and PDF exports generated server-side.
+- Alembic `0005_cash_customers_delivery_employees`; French Caisse / Clients /
+  Livraison / Employés / Rapports screens; seed adds `driver` dev user,
+  delivery zones, employee profiles, demo customer (idempotent).
+
+> Verified 2026-12-15: pytest 41 passed / 89% coverage; Vitest 5 passed;
+> frontend build passed (165 modules); alembic head 0005 on fresh SQLite;
+> live API smoke OK. Dashboard charts + scheduled report e-mail deferred.
+
 ### Added — QR-code table ordering + comprehensive tests (verified 2026-12-15)
 
 - Signed opaque QR token per table (HMAC-SHA256, only SHA-256 hash stored,
