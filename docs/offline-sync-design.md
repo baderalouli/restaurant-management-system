@@ -1,8 +1,16 @@
-# Mode hors-ligne POS — conception (Milestone 7, non implémenté)
+# Mode hors-ligne POS — conception + implémentation (M7 design, M8 code)
 
-Statut : **conception seulement** (2026-12-15). Rien de ce document ne
-fonctionne encore ; il fixe les règles avant implémentation pour éviter
-les raccourcis dangereux (argent perdu/dupliqué).
+Statut : **file de commandes implémentée** (2026-12-15, session M8) :
+file locale (localStorage `rms_offline_queue`), clé d'idempotence par
+commande (acceptée par `POST /api/orders`, rejeu sans doublon),
+synchronisation séquentielle au retour du réseau / bouton
+« Synchroniser », conflits 409/422 listés avec motif serveur et bouton
+Abandonner, remises bloquées hors-ligne, paiements jamais mis en file.
+Tests Vitest de la file (13 tests avec les graphiques) + test backend
+d'idempotence POS. Restent : drill de déconnexion sur terminaux réels,
+migration IndexedDB si le volume grandit, transitions/paiements
+hors-ligne (bloqués par conception). Les règles ci-dessous restent la
+référence.
 
 ## Principe
 
@@ -48,11 +56,10 @@ aucune fusion silencieuse.
 - Audit append-only et paiements immuables (remboursement = ligne
   négative) : le rejeu ne réécrit jamais l'historique.
 
-## À implémenter (Milestone 7, suite)
+## Reste à faire
 
-1. File IndexedDB + écran « Synchronisation » (en attente / conflits).
-2. `POST /api/orders` accepte `idempotency_key` POS + résolution des
-   références temporaires pour transitions/paiements.
-3. Indicateur hors-ligne global ; blocage explicite des actions interdites.
-4. Drill de test : couper l'API, prendre 3 commandes + paiements,
-   reconnecter, vérifier zéro doublon et totaux réconciliés.
+1. Drill de test sur terminaux réels : couper l'API, prendre
+   3 commandes, reconnecter, vérifier zéro doublon et totaux réconciliés.
+2. IndexedDB si la file dépasse la capacité localStorage.
+3. Indicateur hors-ligne global (aujourd'hui : bannière dans le POS).
+4. Transitions/paiements hors-ligne : toujours bloqués par conception.

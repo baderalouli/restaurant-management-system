@@ -120,3 +120,32 @@ Not executed here (honest limits): Docker compose build/run, PostgreSQL
 backup/restore and SQLite→PostgreSQL migration against a real
 PostgreSQL, Playwright browser E2E. No Docker/PostgreSQL/browser harness
 in this environment.
+
+## Milestone 8 partial + deferred M5/M7 run (2026-12-15)
+
+```
+cd apps/backend && SCHEDULER_ENABLED=false .venv/bin/python -m pytest ../../tests/backend -q --cov=app
+→ 68 passed, 1 warning (Starlette deprecation), TOTAL coverage 88%
+cd apps/desktop && npm test → 23 passed (4 files); npm run build → passed (171 modules)
+npm run verify:electron → 19/19 PASS (static config checks only)
+```
+
+| Suite | Tests | Covers |
+|---|---|---|
+| `test_m8_hardware_setup_email.py` | 14 | hardware RBAC (print vs config vs drawer), simulated test/receipt/kitchen jobs with payload, drawer disabled 409 + enabled + audit, barcode lookup/unknown/invalid + duplicate 409, ESC/POS bytes (init/cut/drawer), network printer failure job FAILED, setup status/initialize 409 on seeded DB + fresh-DB initialize (admin/roles/profile, no demo data), dashboard chart data reconciliation, POS idempotency duplicate returns same order, report e-mail settings validation + simulated send writes .eml + no-recipients 422, SMTP adapter with fake SMTP class, scheduler due logic |
+| Vitest `charts.test.ts` + `offlineQueue.test.ts` | 13 | bar scaling/percent helpers; offline queue enqueue/persist/idempotency dedupe, sync success order, network stop, 409/422 conflict-continue, 500 stop, abandon, corrupted storage |
+
+New-module coverage: `services/hardware.py` 89%, `services/setup.py` 92%,
+`services/report_email.py` 88%, `api/routes/setup.py` 91%,
+`api/routes/report_email.py` 93%. Overall 88%.
+
+Migrations: alembic head `0007_hardware_setup_email` on fresh SQLite
+(print_jobs table + products.barcode present). Fresh-DB live smoke via
+TestClient: setup status needs_setup → initialize 201 → admin login →
+hardware simulated test-print `SIMULATED` → dashboard 7-day series →
+report e-mail `SIMULATED` with .eml written to outbox → health 0.8.0.
+
+Not executed here (honest limits): real thermal printer / cash drawer /
+scanner hardware, real SMTP delivery, Windows NSIS installer build,
+Docker compose, PostgreSQL, Playwright browser E2E. Simulated modes are
+labelled SIMULATED end-to-end and never reported as real output.

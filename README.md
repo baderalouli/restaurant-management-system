@@ -4,7 +4,7 @@ Desktop restaurant management system for a single restaurant / small chain in Mo
 Default language: **French**. Default currency: **MAD (dirham marocain)**.
 Designed for non-technical staff: fast POS, clear kitchen flow, reliable totals, audit trail.
 
-> **Status: Milestone 6 — backup/notifications/real-time done (verified 2026-12-15).** Core + tables/reservations + stock/recipes/purchases + QR ordering + cash sessions/Z-report/refunds + customers/loyalty + delivery + employees/shifts/attendance + sales/tax/inventory reports with CSV/PDF export + verified scheduled/manual backups with safe restore, role-targeted notifications (kitchen ready, low stock, reservation reminders) and WebSocket live updates with polling fallback. 53 backend tests (87% coverage), 10 frontend tests — see `docs/test-report.md` and `docs/backup-restore.md`.
+> **Status: Milestone 8 partial — hardware/setup/charts/offline done (verified 2026-12-15).** Everything in M1–M6 plus: printer/cash-drawer/barcode adapters with simulated mode + ESC/POS network printing, first-run setup wizard, dashboard charts, scheduled report e-mail adapter (simulated outbox by default), offline POS order queue with idempotency + conflict UI, Electron packaging config verification. 68 backend tests (88% coverage), 23 frontend tests — see `docs/test-report.md`, `docs/hardware.md`, `docs/backup-restore.md`. Windows installer and real-printer test are **not** done yet.
 > Items marked *not yet* are planned for later milestones and must not be assumed to work.
 > Verification status (tests / frontend build) is updated by the maintainer after each run;
 > see `TASKS.md` and `CHANGELOG.md` for the honest checklist.
@@ -42,9 +42,9 @@ Designed for non-technical staff: fast POS, clear kitchen flow, reliable totals,
 
 **Not yet (later milestones):**
 
-- Offline synchronisation (Milestone 7 design).
-- PostgreSQL in production, full Docker deployment, Windows installer (`.exe`).
-- Receipt/printer hardware integration beyond a printable receipt view.
+- PostgreSQL in production, full Docker deployment (written, not executed here).
+- Windows installer (`.exe`) build/test, code signing, auto-update.
+- Real printer/drawer test on target hardware (simulation + ESC/POS code done).
 
 See `DEVELOPMENT_PLAN.md` for the milestone roadmap and `TASKS.md` for the checklist.
 

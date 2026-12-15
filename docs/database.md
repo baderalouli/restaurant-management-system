@@ -199,3 +199,13 @@ pruned to `REALTIME_EVENT_RETENTION`). `staff_notifications` gains
 seeds the new permissions (`notifications.*`, `backups.*`) into existing
 roles. Backup archives themselves live in `BACKUP_DIR`, never in the DB
 or git.
+
+## Milestone 8 tables (2026-12-15, migration `0007_hardware_setup_email`)
+
+- `print_jobs` — one row per print/drawer attempt: kind
+  (RECEIPT/KITCHEN/TEST/CASH_DRAWER), target, status
+  (SIMULATED/SENT/FAILED), ticket text, error, order, author, timestamps.
+- `products.barcode` — optional unique barcode for POS scanning.
+- `app_settings` keys: restaurant profile (`restaurant_*`,
+  `setup_completed`), hardware config (`hardware_*`, printer hosts/ports,
+  paper width, drawer), report e-mail (`report_email_*`).

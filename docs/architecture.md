@@ -229,3 +229,15 @@ Clients authenticate with a first message (token never in URL), resume
 from their last event id, and fall back to REST polling when disconnected
 (kitchen 5 s, notifications 15 s). `app/services/scheduler.py` runs the
 scans + scheduled backups in the FastAPI lifespan.
+
+## Milestone 8 partial — hardware, setup, charts, e-mail, offline
+
+- Hardware behind adapters (`services/hardware.py`): simulated default,
+  ESC/POS network printer, drawer kick, barcode validation; every
+  attempt is a `print_jobs` row (SIMULATED/SENT/FAILED).
+- Setup wizard only on empty DB (no users): creates roles/permissions +
+  admin + restaurant profile, no demo data; profile in `app_settings`.
+- Report e-mail behind an adapter: simulated outbox default, SMTP when
+  configured; scheduler sends daily/weekly when due.
+- Offline POS queue (frontend localStorage + server idempotency keys);
+  see `docs/offline-sync-design.md` and `docs/hardware.md`.

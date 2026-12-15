@@ -142,7 +142,7 @@ reconciled against orders/payments.
 Definition of done: report totals reconcile exactly with raw order/payment data on a
 seeded dataset (tested); exports open correctly; heavy queries are indexed/paginated.
 
-**Status: ✅ DONE 2026-12-15** (charts + scheduled e-mail deferred) — sales/tax/
+**Status: ✅ DONE 2026-12-15** (charts + scheduled e-mail completed in M8 session) — sales/tax/
 inventory reports + CSV/PDF export; 41 pytest passed, 89% coverage, build passed
 (165 modules). Next: Milestone 6 (backup, notifications, real-time).
 
@@ -177,8 +177,10 @@ without duplicates or lost payments when it returns (tested scenario).
 **Status: ◐ PARTIAL 2026-12-15** — backend Dockerfile + full compose
 written (not executed: no Docker here), `scripts/migrate_db.py` with
 reconciliation tested SQLite→SQLite, offline design documented
-(`docs/offline-sync-design.md`). Remaining: run compose + real
-PostgreSQL migration/backup validation, implement offline queue.
+(`docs/offline-sync-design.md`). Offline POS queue implemented in M8 session (localStorage,
+idempotency keys, conflict UI; discount/payment blocked offline).
+Remaining: run compose + real PostgreSQL migration/backup
+validation, offline disconnect drill on real terminals.
 
 ### Milestone 8 — Windows installer & hardening
 
@@ -189,6 +191,14 @@ hardening (secret management, log rotation, error reporting), user training docs
 Definition of done: installer installs on a clean Windows machine and reaches a working
 login without developer tools; a real receipt prints on the target printer; uninstall/
 upgrade preserves data.
+
+**Status: ◐ PARTIAL 2026-12-15** — hardware adapters + simulated
+printer/drawer/barcode, ESC/POS network printing, first-run setup
+wizard, dashboard charts, scheduled report e-mail adapter, offline
+POS queue, Electron config verification (19/19 static checks);
+68 pytest passed (88%), 23 Vitest, build passed (171 modules).
+Remaining: Windows installer build/test + signing/auto-update
+decision, real hardware test, production hardening.
 
 Later candidates (not committed): multi-branch, online ordering, accounting export,
 mobile waiter app, QR-code menu/ordering.

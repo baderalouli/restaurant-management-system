@@ -161,7 +161,10 @@ milestone begins; see `DEVELOPMENT_PLAN.md` for sequencing.
       (cancelled orders excluded; reconciles exactly with orders/payments)
 - [x] Tax report (base + tax by rate); inventory valuation + low-stock report
 - [x] CSV + PDF export (real files, figures inside); French Rapports screen
-- [ ] Dashboard charts; scheduled report e-mail (optional, deferred)
+- [x] Dashboard charts (7-day revenue, orders by status, payment methods,
+      table occupancy — real API data, no chart lib); scheduled report
+      e-mail via adapter (simulated outbox default, SMTP when configured;
+      SIMULATED never reported as sent) — done in M8 session
 
 > Verification 2026-12-15 (M4+M5): `pytest tests/backend -q --cov=app` →
 > **41 passed** (33 + 6 M4 + 2 M5), coverage **89%**; `npm test` → **5 passed**;
@@ -215,13 +218,39 @@ milestone begins; see `DEVELOPMENT_PLAN.md` for sequencing.
       idempotency, conflict handling, blocked operations
 - [ ] Run compose on a Docker host; migrate a real DB to PostgreSQL and
       reconcile; validate PG backup/restore path
-- [ ] Offline POS queue implementation + conflict UI + disconnect drill
+- [x] Offline POS queue implementation (localStorage queue, idempotency
+      key per order, sequential sync, 409/422 conflict list + abandon,
+      discount orders blocked offline, payments never queued) + POS
+      idempotency on `POST /api/orders` — done in M8 session
+- [ ] Offline disconnect drill on real terminals; IndexedDB migration if
+      queue volume grows; offline transitions/payments (by design blocked)
 
-### Milestone 8 — Installer & hardware (§ desktop packaging, printing)
+### Milestone 8 — Installer & hardware (§ desktop packaging, printing) — partial 2026-12-15
 
-- [ ] Windows installer for Electron; auto-update strategy; code signing decision
-- [ ] Thermal receipt + kitchen printer (ESC/POS), cash drawer
-- [ ] First-run setup wizard; production hardening; training documentation
+- [x] Printer/cash-drawer/barcode adapter interfaces + simulated mode
+      (default, jobs recorded `SIMULATED`); ESC/POS network printer
+      (TCP 9100, receipt + kitchen tickets, drawer kick); print job log;
+      product barcode (unique) + POS scan lookup; RBAC
+      `hardware.view/print/manage` + audit (`docs/hardware.md`)
+- [x] First-run setup wizard (restaurant profile + admin creation on
+      fresh install only, 409 afterwards; no demo data); restaurant
+      profile settings used on receipts
+- [x] Electron packaging config verification script
+      (`npm run verify:electron`, 19 static checks: NSIS target, files,
+      contextIsolation/nodeIntegration/sandbox, minimal preload, dist)
+- [ ] Windows installer build/test on clean Windows; auto-update
+      strategy; code signing decision — **not built here, not claimed**
+- [ ] Real printer/drawer/scanner test on target hardware
+- [ ] Production hardening pass; training documentation beyond user guide
+
+> Verification 2026-12-15 (M8 + deferred M5/M7): `pytest --cov=app` →
+> **68 passed**, coverage **88%**; `npm test` → **23 passed**;
+> `npm run build` → **passed** (171 modules); `verify:electron` →
+> **19/19 PASS** (static only); alembic head
+> `0007_hardware_setup_email` on fresh SQLite; fresh-DB smoke:
+> setup wizard initialize → login → simulated test print → dashboard
+> charts data → report e-mail SIMULATED with .eml in outbox.
+> No real printer/SMTP/Docker/PostgreSQL/Windows build executed here.
 
 ### Cross-cutting (every milestone)
 

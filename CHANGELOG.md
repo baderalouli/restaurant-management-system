@@ -6,6 +6,37 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow
 
 ## [Unreleased]
 
+### Added — Milestone 8 partial: hardware, setup wizard, charts, report e-mail, offline POS (verified 2026-12-15)
+
+- Hardware adapters (`app/services/hardware.py`): printer / cash drawer /
+  barcode scanner interfaces; simulated mode by default (jobs recorded
+  as `SIMULATED`, never claimed printed), ESC/POS network printer
+  (TCP 9100) for receipt + kitchen tickets with drawer kick, print-job
+  log with failures visible, product barcode (unique) + POS scan lookup.
+  RBAC `hardware.view/print/manage` + audit. See `docs/hardware.md`.
+- First-run setup wizard: fresh install creates restaurant profile +
+  admin account (roles/permissions, no demo data); refused once any
+  user exists. Restaurant profile editable (`restaurant.manage`) and
+  used on receipts.
+- Dashboard charts from real data: 7-day revenue, orders by status,
+  payment methods today, table occupancy, low-stock list (no chart lib).
+- Scheduled report e-mail via adapter: simulated outbox (.eml files,
+  status `SIMULATED`) by default, SMTP when configured (`SENT` only
+  after successful send); daily/weekly schedule in the scheduler,
+  send-now endpoint, CSV attachment. RBAC `reports.email`.
+- Offline POS queue: order creation queued locally with idempotency key
+  when the API is unreachable, sequential sync, 409/422 conflicts listed
+  for manager decision, discount orders blocked offline, payments never
+  queued; `POST /api/orders` accepts POS idempotency keys.
+- Electron packaging config verification (`npm run verify:electron`,
+  19 static checks). Alembic `0007_hardware_setup_email`; API version 0.8.0.
+
+> Verified 2026-12-15: pytest 68 passed / 88% coverage; Vitest 23 passed;
+> frontend build passed (171 modules); verify:electron 19/19 (static
+> only — Windows installer not built/tested); alembic head 0007 on fresh
+> SQLite; fresh-DB smoke (setup → login → simulated print → dashboard →
+> simulated report e-mail). No real printer/SMTP/Docker/PostgreSQL here.
+
 ### Added — Milestone 6 backup/notifications/real-time + Milestone 7 partial (verified 2026-12-15)
 
 - Backups: manual + scheduled (interval/retention settings), consistent

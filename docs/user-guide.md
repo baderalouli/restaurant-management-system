@@ -101,8 +101,7 @@ zéro — c'est normal, ce ne sont pas des chiffres de démonstration.
   entrée/sortie.
 - **Rapports :** ventes par période/produit/catégorie/serveur/paiement,
   TVA, valeur du stock, exports CSV et PDF.
-- **À venir :** mode hors-ligne.
-- **À venir :** installateur Windows et imprimantes thermiques de caisse/cuisine.
+- **À venir :** installateur Windows (configuration vérifiée, build à tester sur Windows).
 
 ## En cas de problème
 
@@ -154,3 +153,31 @@ zéro — c'est normal, ce ne sont pas des chiffres de démonstration.
   La **restauration** est réservée au propriétaire/administrateur, exige
   de taper `RESTAURER`, et crée d'abord une copie de sécurité de la base
   actuelle. Voir `docs/backup-restore.md`.
+
+## Première installation, matériel, hors-ligne (Milestone 8)
+
+- **Première installation** : à la première ouverture (base vide),
+  l'assistant demande les informations du restaurant puis crée le
+  compte administrateur. Ensuite, connexion normale. Le profil du
+  restaurant (nom, adresse, téléphone, pied de ticket) se modifie dans
+  Paramètres.
+- **Imprimantes** (Paramètres → Matériel, manager) : par défaut le mode
+  **simulation** est actif — aucun ticket réel n'est imprimé, les
+  tickets sont enregistrés et consultables. Pour une imprimante
+  thermique réseau, passer en mode réseau et saisir IP/port caisse et
+  cuisine, puis « Ticket de test ». Depuis une commande : boutons
+  « Ticket caisse » et « Ticket cuisine ». L'ouverture du tiroir-caisse
+  est réservée au manager et tracée.
+- **Code-barres** : au POS, scanner ou taper le code du produit puis
+  Entrée pour l'ajouter au panier.
+- **Tableau de bord** : graphiques des 7 derniers jours, commandes par
+  statut, paiements du jour, occupation des tables, alertes stock.
+- **Rapport par e-mail** (Paramètres, manager) : envoi quotidien ou
+  hebdomadaire du rapport des ventes (CSV). Sans serveur SMTP
+  configuré, l'envoi est **simulé** (fichier dans la boîte d'envoi
+  locale) et affiché comme tel.
+- **Hors-ligne** : si le serveur est injoignable au moment de créer une
+  commande au POS, elle est mise en file sur le terminal et envoyée
+  automatiquement au retour du réseau (bouton « Synchroniser »).
+  Les remises et les paiements restent bloqués hors-ligne ; un conflit
+  (ex. produit devenu indisponible) est affiché pour décision du manager.
