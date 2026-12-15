@@ -6,6 +6,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow
 
 ## [Unreleased]
 
+### Added — Milestone 3 inventory, recipes, suppliers (verified 2026-12-15)
+
+- Ingredients with units, min-stock levels, unit cost (MAD, Decimal) and
+  low-stock alerts (also on dashboard); stock movements ledger
+  (IN/OUT/ADJUSTMENT/WASTE/ORDER_DEDUCTION/PURCHASE) with mandatory reasons.
+- Recipes per product with waste %; server-side recipe cost and margin;
+  theoretical vs actual consumption report.
+- Automatic ingredient deduction when an order is COMPLETED: atomic,
+  idempotent, blocks completion with 409 on insufficient stock unless
+  `ALLOW_NEGATIVE_STOCK=true` or an audited `inventory.override` is used.
+- Suppliers CRUD; purchase orders with partial/full goods receipt that
+  updates stock and weighted-average cost in one transaction.
+- POS now selects a real table (floor plan) instead of free-text table number.
+- Alembic `0003_inventory_recipes_suppliers`; French Stock / Recettes /
+  Fournisseurs & achats screens; dev seed adds `stock` user, demo ingredients
+  and recipes (idempotent).
+
+> Verified 2026-12-15: backend `pytest tests/backend -q` → 24 passed;
+> frontend `npm run build` → passed (107 modules); alembic head 0003 on
+> fresh SQLite.
+
 ### Added — Milestone 2 tables & reservations (verified 2026-12-15)
 
 - Dining areas + restaurant tables with status lifecycle

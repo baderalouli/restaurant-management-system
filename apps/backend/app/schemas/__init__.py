@@ -17,7 +17,7 @@ class OrderIn(BaseModel):
     order_type:str; table_number:Optional[str]=None; customer_name:Optional[str]=None
     table_id:Optional[int]=None; waiter_id:Optional[int]=None
     discount_percent:Decimal=Decimal("0"); items:List[OrderItemIn]
-class TransitionIn(BaseModel): to_status:str; reason:Optional[str]=None
+class TransitionIn(BaseModel): to_status:str; reason:Optional[str]=None; stock_override:bool=False
 class PaymentIn(BaseModel): method:str; amount:Decimal
 def user_out(u): return {"id":u.id,"username":u.username,"full_name":u.full_name,"roles":u.role_names,"permissions":u.permission_names}
 def money(v): return str(Decimal(str(v)).quantize(Decimal("0.01")))
@@ -57,3 +57,55 @@ def reservation_out(r):
     "customer_name":r.customer_name,"phone":r.phone,"party_size":r.party_size,
     "starts_at":r.starts_at.isoformat(),"ends_at":r.ends_at.isoformat(),"status":r.status,
     "notes":r.notes,"order_id":r.order_id}
+
+# --- Milestone 3 schemas ---
+UNITS=["kg","g","L","ml","piece","botte","boite","sachet"]
+def qty(v): return str(Decimal(str(v)).quantize(Decimal("0.001")))
+def cost4(v): return str(Decimal(str(v)).quantize(Decimal("0.0001")))
+class IngredientIn(BaseModel):
+    name:str=Field(min_length=1,max_length=160); unit:str
+    min_stock:Decimal=Field(default=Decimal("0"),ge=0); unit_cost:Decimal=Field(default=Decimal("0"),ge=0)
+    initial_stock:Decimal=Field(default=Decimal("0"),ge=0); supplier_id:Optional[int]=None; is_active:bool=True
+class IngredientUpdate(BaseModel):
+    name:Optional[str]=Field(default=None,min_length=1); unit:Optional[str]=None
+    min_stock:Optional[Decimal]=Field(default=None,ge=0); unit_cost:Optional[Decimal]=Field(default=None,ge=0)
+    supplier_id:Optional[int]=None; is_active:Optional[bool]=None
+class StockMovementIn(BaseModel):
+    movement_type:str; quantity:Decimal; reason:str=Field(min_length=1)
+    unit_cost:Optional[Decimal]=Field(default=None,ge=0); allow_negative:bool=False
+class RecipeItemIn(BaseModel):
+    ingredient_id:int; quantity:Decimal=Field(gt=0); waste_percent:Decimal=Field(default=Decimal("0"),ge=0,le=100)
+class RecipeIn(BaseModel): items:List[RecipeItemIn]
+class SupplierIn(BaseModel):
+    name:str=Field(min_length=1,max_length=160); contact_name:Optional[str]=None; phone:Optional[str]=None
+    email:Optional[str]=None; address:Optional[str]=None; notes:Optional[str]=None; is_active:bool=True
+class SupplierUpdate(BaseModel):
+    name:Optional[str]=Field(default=None,min_length=1); contact_name:Optional[str]=None; phone:Optional[str]=None
+    email:Optional[str]=None; address:Optional[str]=None; notes:Optional[str]=None; is_active:Optional[bool]=None
+class PurchaseItemIn(BaseModel): ingredient_id:int; quantity:Decimal=Field(gt=0); unit_cost:Decimal=Field(ge=0)
+class PurchaseIn(BaseModel): supplier_id:int; items:List[PurchaseItemIn]; notes:Optional[str]=None
+class ReceiveItemIn(BaseModel): item_id:int; quantity:Decimal=Field(gt=0)
+class ReceiveIn(BaseModel): items:List[ReceiveItemIn]
+def ingredient_out(i):
+    return {"id":i.id,"name":i.name,"unit":i.unit,"current_stock":qty(i.current_stock),"min_stock":qty(i.min_stock),
+    "unit_cost":cost4(i.unit_cost),"supplier_id":i.supplier_id,"supplier_name":i.supplier.name if i.supplier else None,
+    "is_active":i.is_active,"low_stock":i.is_low_stock,
+    "stock_value":money(Decimal(str(i.current_stock))*Decimal(str(i.unit_cost)))}
+def movement_out(m):
+    return {"id":m.id,"ingredient_id":m.ingredient_id,"ingredient_name":m.ingredient.name if m.ingredient else None,
+    "unit":m.ingredient.unit if m.ingredient else None,"movement_type":m.movement_type,
+    "quantity_delta":qty(m.quantity_delta),"quantity_after":qty(m.quantity_after),
+    "unit_cost":cost4(m.unit_cost) if m.unit_cost is not None else None,"reason":m.reason,
+    "reference_type":m.reference_type,"reference_id":m.reference_id,"created_by":m.created_by,
+    "created_at":m.created_at.isoformat() if m.created_at else None}
+def supplier_out(s):
+    return {"id":s.id,"name":s.name,"contact_name":s.contact_name,"phone":s.phone,"email":s.email,
+    "address":s.address,"notes":s.notes,"is_active":s.is_active}
+def purchase_out(po):
+    return {"id":po.id,"order_number":po.order_number,"supplier_id":po.supplier_id,
+    "supplier_name":po.supplier.name if po.supplier else None,"status":po.status,"total":money(po.total),
+    "notes":po.notes,"created_at":po.created_at.isoformat() if po.created_at else None,
+    "received_at":po.received_at.isoformat() if po.received_at else None,
+    "items":[{"id":it.id,"ingredient_id":it.ingredient_id,"ingredient_name":it.ingredient.name if it.ingredient else None,
+      "unit":it.ingredient.unit if it.ingredient else None,"quantity_ordered":qty(it.quantity_ordered),
+      "quantity_received":qty(it.quantity_received),"unit_cost":cost4(it.unit_cost),"line_total":money(it.line_total)} for it in po.items]}

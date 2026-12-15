@@ -7,6 +7,7 @@ from app.models import Order, OrderItem, Product, RestaurantTable, User
 from app.schemas import OrderIn, OrderItemIn, TransitionIn, TransferTableIn, MergeIn, SplitIn, order_out
 from app.core.deps import get_current_user, require_perm
 from app.services import audit, recalc_order, refresh_table_status
+from app.services.inventory import deduct_for_order, InsufficientStock
 router=APIRouter(prefix="/api/orders",tags=["orders"])
 CENT=Decimal("0.01")
 def q(v): return Decimal(v).quantize(CENT,rounding=ROUND_HALF_UP)
@@ -74,6 +75,18 @@ def transition(oid:int,data:TransitionIn,db:Session=Depends(get_db),user=Depends
         if not ("kitchen.update" in perms or "orders.manage" in perms): raise HTTPException(403,"Missing kitchen.update/orders.manage")
     else:
         if not ("orders.manage" in perms or "kitchen.update" in perms): raise HTTPException(403,"Missing orders.manage")
+    if to=="COMPLETED":
+        allow_negative=False
+        if data.stock_override:
+            if "inventory.override" not in perms: raise HTTPException(403,"Missing permission inventory.override")
+            allow_negative=True
+        try:
+            movements=deduct_for_order(db,o,user_id=user.id,allow_negative=allow_negative)
+        except InsufficientStock as e:
+            db.rollback()
+            raise HTTPException(409,{"message":"Insufficient stock to complete order","shortages":e.shortages})
+        if movements:
+            audit(db,user.id,"stock_deducted","order",o.id,{"movements":len(movements),"override":allow_negative})
     o.status=to
     if to=="CANCELLED":
         o.cancel_reason=data.reason; audit(db,user.id,"order_cancelled","order",o.id,{"reason":data.reason})

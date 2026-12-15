@@ -88,13 +88,26 @@ milestone begins; see `DEVELOPMENT_PLAN.md` for sequencing.
 > `npm run build` → **passed** (104 modules); `alembic upgrade head` on a fresh
 > SQLite DB → `0002_tables_reservations (head)` with all tables present.
 
-### Milestone 3 — Inventory, recipes, suppliers (§ inventory, recipes, suppliers)
+### Milestone 3 — Inventory, recipes, suppliers (§ inventory, recipes, suppliers) ✅ verified 2026-12-15
 
-- [ ] Ingredients/stock items, units of measure, minimum stock levels
-- [ ] Stock movements ledger (in/out/adjustment/waste) with reasons
-- [ ] Recipes / bill of materials per product; theoretical vs actual consumption
-- [ ] Automatic deduction on order completion; insufficient-stock policy
-- [ ] Low-stock alerts; suppliers; purchase orders; goods receipt with cost
+- [x] Ingredients/stock items, units of measure, minimum stock levels
+- [x] Stock movements ledger (IN/OUT/ADJUSTMENT/WASTE/ORDER_DEDUCTION/PURCHASE) with reasons
+- [x] Recipes / bill of materials per product (waste %); cost + margin Decimal;
+      theoretical vs actual consumption endpoint
+- [x] Automatic deduction on order completion (atomic, idempotent);
+      insufficient stock blocks completion (409) unless `ALLOW_NEGATIVE_STOCK`
+      or audited `inventory.override`; POS table selection wired to real tables
+- [x] Low-stock alerts (+ dashboard); suppliers CRUD; purchase orders
+      DRAFT→SENT→PARTIALLY_RECEIVED→RECEIVED; goods receipt updates stock +
+      weighted-average cost transactionally
+- [x] Alembic migration `0003_inventory_recipes_suppliers`; French Stock /
+      Recettes / Fournisseurs & achats screens; RBAC `inventory.*`/`recipes.*`/
+      `suppliers.*`/`purchases.*` + audit
+
+> Verification 2026-12-15: `pytest tests/backend -q` → **24 passed** (18 + 6 M3);
+> `npm run build` → **passed** (107 modules); `alembic upgrade head` on fresh
+> SQLite → `0003_inventory_recipes_suppliers (head)`; seed run twice idempotent
+> (6 users, 10 ingredients, 13 recipe items).
 
 ### Milestone 4 — Cash, customers, delivery, employees
 

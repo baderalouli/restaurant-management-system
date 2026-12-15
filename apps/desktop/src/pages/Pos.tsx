@@ -17,7 +17,8 @@ export default function Pos() {
   const [categoryId, setCategoryId] = useState<number | undefined>(undefined);
   const [cart, setCart] = useState<Map<number, CartLine>>(new Map());
   const [orderType, setOrderType] = useState<OrderType>('DINE_IN');
-  const [tableNumber, setTableNumber] = useState('');
+  const [tableId, setTableId] = useState<number | ''>('');
+  const tablesQ = useQuery({ queryKey: ['tables'], queryFn: api.tables, retry: false });
   const [customerName, setCustomerName] = useState('');
   const [discount, setDiscount] = useState('');
   const [created, setCreated] = useState<Order | null>(null);
@@ -56,7 +57,7 @@ export default function Pos() {
     mutationFn: () =>
       api.createOrder({
         order_type: orderType,
-        ...(orderType === 'DINE_IN' && tableNumber.trim() ? { table_number: tableNumber.trim() } : {}),
+        ...(orderType === 'DINE_IN' && tableId !== '' ? { table_id: tableId } : {}),
         ...(customerName.trim() ? { customer_name: customerName.trim() } : {}),
         ...(discount !== '' && Number(discount) > 0 ? { discount_percent: Number(discount) } : {}),
         items: lines.map((l) => ({ product_id: l.product.id, quantity: l.quantity })),
@@ -67,6 +68,7 @@ export default function Pos() {
       setActionError(null);
       queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['tables'] });
     },
     onError: (e) => setActionError(e instanceof Error ? e.message : 'Création impossible.'),
   });
@@ -151,8 +153,18 @@ export default function Pos() {
               </div>
               {orderType === 'DINE_IN' && (
                 <div>
-                  <Label>Numéro de table</Label>
-                  <Input value={tableNumber} onChange={(e) => setTableNumber(e.target.value)} placeholder="Ex. 12" />
+                  <Label>Table</Label>
+                  <Select value={tableId} className="w-full"
+                    onChange={(e) => setTableId(e.target.value ? Number(e.target.value) : '')}>
+                    <option value="">— Sans table / à choisir —</option>
+                    {(tablesQ.data ?? []).filter((t) => t.status !== 'OUT_OF_SERVICE').map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}{t.area_name ? ` (${t.area_name})` : ''} — {t.capacity} places
+                        {t.status === 'OCCUPIED' ? ' · occupée' : ''}
+                      </option>
+                    ))}
+                  </Select>
+                  {tablesQ.isError && <p className="mt-1 text-xs text-stone-500">Tables indisponibles pour votre rôle.</p>}
                 </div>
               )}
               <div>

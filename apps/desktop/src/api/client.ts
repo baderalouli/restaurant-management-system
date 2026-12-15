@@ -2,6 +2,7 @@ import type {
   AuditEntry, Category, CreateOrderPayload, DashboardSummary, LoginResponse,
   Order, OrderStatus, PaymentMethod, Product, Receipt, User,
   DiningArea, RestaurantTable, TableStatus, Reservation, StaffMember,
+  Ingredient, StockMovement, Recipe, Supplier, PurchaseOrder,
 } from './types';
 
 export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, '');
@@ -95,8 +96,8 @@ export const api = {
   order: (id: number) => request<Order>(`/api/orders/${id}`),
   createOrder: (payload: CreateOrderPayload) =>
     request<Order>('/api/orders', { method: 'POST', body: JSON.stringify(payload) }),
-  transition: (id: number, to_status: OrderStatus, reason?: string) =>
-    request<Order>(`/api/orders/${id}/transition`, { method: 'POST', body: JSON.stringify({ to_status, ...(reason ? { reason } : {}) }) }),
+  transition: (id: number, to_status: OrderStatus, reason?: string, stockOverride?: boolean) =>
+    request<Order>(`/api/orders/${id}/transition`, { method: 'POST', body: JSON.stringify({ to_status, ...(reason ? { reason } : {}), ...(stockOverride ? { stock_override: true } : {}) }) }),
   addPayment: (id: number, method: PaymentMethod, amount: number) =>
     request<Order>(`/api/orders/${id}/payments`, { method: 'POST', body: JSON.stringify({ method, amount }) }),
   receipt: (id: number) => request<Receipt>(`/api/orders/${id}/receipt`),
@@ -119,6 +120,35 @@ export const api = {
     request<Reservation>('/api/reservations', { method: 'POST', body: JSON.stringify(payload) }),
   reservationTransition: (id: number, status: string) =>
     request<Reservation>(`/api/reservations/${id}/transition`, { method: 'POST', body: JSON.stringify({ status }) }),
+
+  ingredients: (lowStock?: boolean) =>
+    request<Ingredient[]>(`/api/inventory/ingredients${lowStock ? '?low_stock=true' : ''}`),
+  createIngredient: (payload: Record<string, unknown>) =>
+    request<Ingredient>('/api/inventory/ingredients', { method: 'POST', body: JSON.stringify(payload) }),
+  updateIngredient: (id: number, payload: Record<string, unknown>) =>
+    request<Ingredient>(`/api/inventory/ingredients/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteIngredient: (id: number) =>
+    request<{ ok: boolean }>(`/api/inventory/ingredients/${id}`, { method: 'DELETE' }),
+  createMovement: (ingredientId: number, payload: Record<string, unknown>) =>
+    request<StockMovement>(`/api/inventory/ingredients/${ingredientId}/movements`, { method: 'POST', body: JSON.stringify(payload) }),
+  movements: () => request<StockMovement[]>('/api/inventory/movements?limit=50'),
+  stockAlerts: () => request<{ count: number; items: Ingredient[] }>('/api/inventory/alerts'),
+  valuation: () => request<{ total_value: string; currency: string; items: Ingredient[] }>('/api/inventory/valuation'),
+  recipes: () => request<Recipe[]>('/api/recipes'),
+  setRecipe: (productId: number, items: { ingredient_id: number; quantity: number; waste_percent: number }[]) =>
+    request<Recipe>(`/api/recipes/${productId}`, { method: 'PUT', body: JSON.stringify({ items }) }),
+  suppliers: () => request<Supplier[]>('/api/suppliers'),
+  createSupplier: (payload: Record<string, unknown>) =>
+    request<Supplier>('/api/suppliers', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteSupplier: (id: number) =>
+    request<{ ok: boolean }>(`/api/suppliers/${id}`, { method: 'DELETE' }),
+  purchases: () => request<PurchaseOrder[]>('/api/purchases'),
+  createPurchase: (payload: Record<string, unknown>) =>
+    request<PurchaseOrder>('/api/purchases', { method: 'POST', body: JSON.stringify(payload) }),
+  purchaseAction: (id: number, action: 'send' | 'cancel') =>
+    request<PurchaseOrder>(`/api/purchases/${id}/${action}`, { method: 'POST' }),
+  receivePurchase: (id: number, items: { item_id: number; quantity: number }[]) =>
+    request<PurchaseOrder>(`/api/purchases/${id}/receive`, { method: 'POST', body: JSON.stringify({ items }) }),
 
   dashboard: () => request<DashboardSummary>('/api/dashboard/summary'),
   audit: () => request<AuditEntry[]>('/api/audit'),

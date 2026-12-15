@@ -152,3 +152,15 @@ Hard deletes are reserved for development data cleanup.
 status, linked `order_id`); `orders` gains nullable `table_id` and `waiter_id`
 FKs. Overlap protection for reservations is enforced in the service layer
 (active statuses PENDING/CONFIRMED/SEATED) and covered by tests.
+
+## Milestone 3 tables (2026-12-15)
+
+`suppliers`, `ingredients` (unit, `current_stock`/`min_stock` NUMERIC(14,3),
+`unit_cost` NUMERIC(12,4) MAD), `stock_movements` (signed `quantity_delta`,
+`quantity_after`, type IN/OUT/ADJUSTMENT/WASTE/ORDER_DEDUCTION/PURCHASE,
+reference to order/purchase), `recipe_items` (unique product+ingredient,
+quantity per portion, waste %), `purchase_orders` + `purchase_order_items`
+(ordered/received quantities, unit cost, Decimal totals). Migration:
+`0003_inventory_recipes_suppliers`. Stock only changes through movements in
+the same transaction; negative stock is rejected unless
+`ALLOW_NEGATIVE_STOCK=true` or an audited `inventory.override` is used.

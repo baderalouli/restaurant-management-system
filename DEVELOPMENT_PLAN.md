@@ -88,7 +88,7 @@ overlapping reservations is rejected (tested); RBAC + audit cover the new endpoi
 
 **Status: ✅ DONE 2026-12-15** — 18 pytest passed (6 new M2 tests), frontend build
 passed (104 modules), Alembic `0002_tables_reservations` verified on fresh SQLite.
-Next: Milestone 3 (inventory, recipes, suppliers).
+Next: Milestone 3 (inventory, recipes, suppliers) — **DONE 2026-12-15**, then QR-code ordering (added by Bader), then Milestone 4.
 
 ### Milestone 3 — Inventory, recipes, suppliers
 
@@ -100,6 +100,20 @@ Definition of done: completing an order deducts recipe quantities atomically (te
 including insufficient-stock behaviour); stock history is fully traceable via movements;
 purchase receipt increases stock and records cost; no negative stock without an explicit,
 audited override.
+
+**Status: ✅ DONE 2026-12-15** — 24 pytest passed (6 new M3 tests), frontend build
+passed (107 modules), Alembic `0003_inventory_recipes_suppliers` verified.
+Next: QR-code table ordering + comprehensive test suite (Bader request 2026-12-15),
+then Milestone 4.
+
+### Milestone 3.5 — QR-code table ordering (added 2026-12-15)
+
+Scope: signed unique QR token per table (regenerate/deactivate, no sensitive data
+in URL), public mobile menu (no account), customer order creation on the correct
+table through the existing order logic, backend price/product validation,
+idempotency, settings (on/off, staff confirmation before kitchen, takeaway QR),
+printable QR codes, staff notification, secure status tracking, comprehensive
+tests (backend + frontend Vitest + API-level E2E).
 
 ### Milestone 4 — Cash, customers, delivery, employees
 

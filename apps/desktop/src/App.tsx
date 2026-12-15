@@ -11,6 +11,9 @@ import Kitchen from './pages/Kitchen';
 import Products from './pages/Products';
 import Tables from './pages/Tables';
 import Reservations from './pages/Reservations';
+import Inventory from './pages/Inventory';
+import Recipes from './pages/Recipes';
+import Suppliers from './pages/Suppliers';
 import Settings from './pages/Settings';
 import Audit from './pages/Audit';
 
@@ -50,6 +53,9 @@ export default function App() {
             <Route path="cuisine" element={<Kitchen />} />
             <Route path="produits" element={<Products />} />
             <Route path="tables" element={<RequirePermission permission="tables.view"><Tables /></RequirePermission>} />
+            <Route path="stock" element={<RequirePermission permission="inventory.view"><Inventory /></RequirePermission>} />
+            <Route path="recettes" element={<RequirePermission permission="recipes.view"><Recipes /></RequirePermission>} />
+            <Route path="fournisseurs" element={<RequirePermission permission="suppliers.view"><Suppliers /></RequirePermission>} />
             <Route path="reservations" element={<RequirePermission permission="reservations.view"><Reservations /></RequirePermission>} />
             <Route
               path="audit"

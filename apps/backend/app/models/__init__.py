@@ -117,3 +117,69 @@ class Reservation(Base):
     created_by:Mapped[int|None]=mapped_column(ForeignKey("users.id"),nullable=True)
     created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now)
     table:Mapped[RestaurantTable|None]=relationship()
+
+# --- Milestone 3: inventory, recipes, suppliers, purchases ---
+from sqlalchemy import UniqueConstraint, CheckConstraint
+class Supplier(Base):
+    __tablename__="suppliers"; id:Mapped[int]=mapped_column(primary_key=True)
+    name:Mapped[str]=mapped_column(String(160),unique=True); contact_name:Mapped[str|None]=mapped_column(String(120),nullable=True)
+    phone:Mapped[str|None]=mapped_column(String(30),nullable=True); email:Mapped[str|None]=mapped_column(String(160),nullable=True)
+    address:Mapped[str|None]=mapped_column(Text,nullable=True); notes:Mapped[str|None]=mapped_column(Text,nullable=True)
+    is_active:Mapped[bool]=mapped_column(Boolean,default=True); deleted_at:Mapped[datetime|None]=mapped_column(DateTime(timezone=True),nullable=True)
+    created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now)
+class Ingredient(Base):
+    __tablename__="ingredients"; id:Mapped[int]=mapped_column(primary_key=True)
+    name:Mapped[str]=mapped_column(String(160),unique=True,index=True)
+    unit:Mapped[str]=mapped_column(String(20))  # kg g L ml piece botte boite
+    current_stock:Mapped[Decimal]=mapped_column(Numeric(14,3),default=Decimal("0"))
+    min_stock:Mapped[Decimal]=mapped_column(Numeric(14,3),default=Decimal("0"))
+    unit_cost:Mapped[Decimal]=mapped_column(Numeric(12,4),default=Decimal("0"))  # MAD per unit
+    supplier_id:Mapped[int|None]=mapped_column(ForeignKey("suppliers.id"),nullable=True)
+    is_active:Mapped[bool]=mapped_column(Boolean,default=True); deleted_at:Mapped[datetime|None]=mapped_column(DateTime(timezone=True),nullable=True)
+    created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now)
+    supplier:Mapped[Supplier|None]=relationship()
+    @property
+    def is_low_stock(self): return Decimal(str(self.current_stock))<=Decimal(str(self.min_stock))
+class StockMovement(Base):
+    __tablename__="stock_movements"; id:Mapped[int]=mapped_column(primary_key=True)
+    ingredient_id:Mapped[int]=mapped_column(ForeignKey("ingredients.id"),index=True)
+    movement_type:Mapped[str]=mapped_column(String(30),index=True)  # IN OUT ADJUSTMENT WASTE ORDER_DEDUCTION PURCHASE
+    quantity_delta:Mapped[Decimal]=mapped_column(Numeric(14,3))
+    quantity_after:Mapped[Decimal]=mapped_column(Numeric(14,3))
+    unit_cost:Mapped[Decimal|None]=mapped_column(Numeric(12,4),nullable=True)
+    reason:Mapped[str|None]=mapped_column(Text,nullable=True)
+    reference_type:Mapped[str|None]=mapped_column(String(40),nullable=True)
+    reference_id:Mapped[int|None]=mapped_column(Integer,nullable=True,index=True)
+    created_by:Mapped[int|None]=mapped_column(ForeignKey("users.id"),nullable=True)
+    created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now,index=True)
+    ingredient:Mapped[Ingredient]=relationship()
+class RecipeItem(Base):
+    __tablename__="recipe_items"; __table_args__=(UniqueConstraint("product_id","ingredient_id"),)
+    id:Mapped[int]=mapped_column(primary_key=True)
+    product_id:Mapped[int]=mapped_column(ForeignKey("products.id"),index=True)
+    ingredient_id:Mapped[int]=mapped_column(ForeignKey("ingredients.id"),index=True)
+    quantity:Mapped[Decimal]=mapped_column(Numeric(14,3))  # per product unit, ingredient unit
+    waste_percent:Mapped[Decimal]=mapped_column(Numeric(5,2),default=Decimal("0"))
+    ingredient:Mapped[Ingredient]=relationship(); product:Mapped[Product]=relationship()
+class PurchaseOrder(Base):
+    __tablename__="purchase_orders"; id:Mapped[int]=mapped_column(primary_key=True)
+    order_number:Mapped[str]=mapped_column(String(30),unique=True,index=True)
+    supplier_id:Mapped[int]=mapped_column(ForeignKey("suppliers.id"),index=True)
+    status:Mapped[str]=mapped_column(String(30),default="DRAFT")  # DRAFT SENT PARTIALLY_RECEIVED RECEIVED CANCELLED
+    total:Mapped[Decimal]=mapped_column(Numeric(12,2),default=Decimal("0"))
+    notes:Mapped[str|None]=mapped_column(Text,nullable=True)
+    created_by:Mapped[int|None]=mapped_column(ForeignKey("users.id"),nullable=True)
+    created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now)
+    received_at:Mapped[datetime|None]=mapped_column(DateTime(timezone=True),nullable=True)
+    supplier:Mapped[Supplier]=relationship()
+    items:Mapped[list["PurchaseOrderItem"]]=relationship("PurchaseOrderItem",back_populates="purchase_order",cascade="all,delete-orphan")
+class PurchaseOrderItem(Base):
+    __tablename__="purchase_order_items"; id:Mapped[int]=mapped_column(primary_key=True)
+    purchase_order_id:Mapped[int]=mapped_column(ForeignKey("purchase_orders.id"),index=True)
+    ingredient_id:Mapped[int]=mapped_column(ForeignKey("ingredients.id"))
+    quantity_ordered:Mapped[Decimal]=mapped_column(Numeric(14,3))
+    quantity_received:Mapped[Decimal]=mapped_column(Numeric(14,3),default=Decimal("0"))
+    unit_cost:Mapped[Decimal]=mapped_column(Numeric(12,4))
+    line_total:Mapped[Decimal]=mapped_column(Numeric(12,2))
+    ingredient:Mapped[Ingredient]=relationship()
+    purchase_order:Mapped[PurchaseOrder]=relationship(back_populates="items")

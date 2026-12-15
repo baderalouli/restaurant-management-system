@@ -4,7 +4,7 @@ Desktop restaurant management system for a single restaurant / small chain in Mo
 Default language: **French**. Default currency: **MAD (dirham marocain)**.
 Designed for non-technical staff: fast POS, clear kitchen flow, reliable totals, audit trail.
 
-> **Status: Milestone 2 — tables & reservations done (verified 2026-12-15).** Milestone 1 core + Milestone 2 floor plan/reservations.
+> **Status: Milestone 3 — inventory, recipes & suppliers done (verified 2026-12-15).** Core + tables/reservations + stock/recipes/purchases with automatic deduction on order completion.
 > Items marked *not yet* are planned for later milestones and must not be assumed to work.
 > Verification status (tests / frontend build) is updated by the maintainer after each run;
 > see `TASKS.md` and `CHANGELOG.md` for the honest checklist.
@@ -42,7 +42,6 @@ Designed for non-technical staff: fast POS, clear kitchen flow, reliable totals,
 
 **Not yet (later milestones):**
 
-- Inventory, recipes / bill of materials, suppliers and purchase orders.
 - Cash register sessions (open/close, Z-report), customers / loyalty, delivery management,
   employee management / shifts.
 - Advanced reports and BI dashboards.
@@ -116,6 +115,7 @@ Created by `python -m app.seed` for local development only.
 | `CASHIER` | `cashier` | `Cashier123!` |
 | `WAITER` | `waiter` | `Waiter123!` |
 | `KITCHEN` | `kitchen` | `Kitchen123!` |
+| `INVENTORY_MANAGER` | `stock` | `Stock123!` |
 
 The seed creates all 8 roles with their permissions, but dev user accounts only for
 the 5 roles above; `OWNER`, `INVENTORY_MANAGER` and `DELIVERY_DRIVER` have no seeded

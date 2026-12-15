@@ -105,3 +105,37 @@ export interface Reservation {
   order?: Order;
 }
 export interface StaffMember { id: number; full_name: string; roles: string[] }
+
+export interface Ingredient {
+  id: number; name: string; unit: string; current_stock: string; min_stock: string;
+  unit_cost: string; supplier_id: number | null; supplier_name: string | null;
+  is_active: boolean; low_stock: boolean; stock_value: string;
+}
+export interface StockMovement {
+  id: number; ingredient_id: number; ingredient_name: string | null; unit: string | null;
+  movement_type: string; quantity_delta: string; quantity_after: string;
+  unit_cost: string | null; reason: string | null; reference_type: string | null;
+  reference_id: number | null; created_at: string | null;
+}
+export interface RecipeLine {
+  id: number; ingredient_id: number; ingredient_name: string; unit: string;
+  quantity: string; waste_percent: string; effective_quantity: string;
+  unit_cost: string; line_cost: string; current_stock: string;
+}
+export interface Recipe {
+  product_id: number; product_name: string; price: string; recipe_cost: string;
+  margin: string; margin_percent: string; items: RecipeLine[];
+}
+export interface Supplier {
+  id: number; name: string; contact_name: string | null; phone: string | null;
+  email: string | null; address: string | null; notes: string | null; is_active: boolean;
+}
+export interface PurchaseItem {
+  id: number; ingredient_id: number; ingredient_name: string | null; unit: string | null;
+  quantity_ordered: string; quantity_received: string; unit_cost: string; line_total: string;
+}
+export interface PurchaseOrder {
+  id: number; order_number: string; supplier_id: number; supplier_name: string | null;
+  status: string; total: string; notes: string | null;
+  created_at: string | null; received_at: string | null; items: PurchaseItem[];
+}

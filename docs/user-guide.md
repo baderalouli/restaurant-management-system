@@ -107,3 +107,15 @@ zéro — c'est normal, ce ne sont pas des chiffres de démonstration.
   le manager (annulation possible uniquement par un manager, avec motif).
 - **Application qui ne répond plus :** notez le numéro de la commande en cours avant
   de redémarrer, puis prévenez le responsable.
+
+## Stock, recettes, fournisseurs (Milestone 3)
+
+- **Stock** : ingrédients, stock actuel/minimum, alertes stock bas, valeur du
+  stock, mouvements (entrée/sortie/perte/ajustement avec raison obligatoire).
+- **Recettes** : fiche technique par produit (quantité par portion, % de
+  perte), coût matière et marge calculés par le serveur. Quand une commande
+  est terminée, les ingrédients sont déduits automatiquement ; si le stock
+  est insuffisant, la commande ne peut pas être terminée (sauf dérogation
+  manager tracée dans l'audit).
+- **Fournisseurs & achats** : fournisseurs, bons de commande, réception
+  partielle ou totale qui met le stock et le coût moyen à jour.

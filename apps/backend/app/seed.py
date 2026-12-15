@@ -2,21 +2,21 @@
 from decimal import Decimal
 from app.database.base import Base
 from app.database.session import engine, SessionLocal
-from app.models import Role, Permission, User, Category, Product, DiningArea, RestaurantTable
+from app.models import Role, Permission, User, Category, Product, DiningArea, RestaurantTable, Supplier, Ingredient, StockMovement, RecipeItem
 from app.core.security import hash_password
 
-ALL=["products.view","products.manage","orders.view","orders.create","orders.manage","orders.cancel","orders.discount","kitchen.view","kitchen.update","payments.create","dashboard.view","audit.view","users.manage","tables.view","tables.manage","tables.assign","reservations.view","reservations.manage"]
+ALL=["products.view","products.manage","orders.view","orders.create","orders.manage","orders.cancel","orders.discount","kitchen.view","kitchen.update","payments.create","dashboard.view","audit.view","users.manage","tables.view","tables.manage","tables.assign","reservations.view","reservations.manage","inventory.view","inventory.manage","inventory.adjust","inventory.override","recipes.view","recipes.manage","suppliers.view","suppliers.manage","purchases.view","purchases.manage"]
 ROLE_PERMS={
  "SUPER_ADMIN":ALL,"OWNER":ALL,
  "MANAGER":[p for p in ALL if p!="users.manage"],
  "CASHIER":["products.view","orders.view","orders.create","orders.manage","payments.create","dashboard.view","tables.view","tables.assign","reservations.view","reservations.manage"],
  "WAITER":["products.view","orders.view","orders.create","orders.manage","kitchen.view","tables.view","tables.assign","reservations.view","reservations.manage"],
- "KITCHEN":["products.view","orders.view","kitchen.view","kitchen.update","tables.view"],
- "INVENTORY_MANAGER":["products.view","products.manage","dashboard.view"],
+ "KITCHEN":["products.view","orders.view","kitchen.view","kitchen.update","tables.view","inventory.view","recipes.view"],
+ "INVENTORY_MANAGER":["products.view","products.manage","dashboard.view","inventory.view","inventory.manage","inventory.adjust","recipes.view","recipes.manage","suppliers.view","suppliers.manage","purchases.view","purchases.manage"],
  "DELIVERY_DRIVER":["orders.view","orders.manage"],
 }
 USERS=[("admin","Admin123!","Admin","SUPER_ADMIN"),("manager","Manager123!","Manager","MANAGER"),
-("cashier","Cashier123!","Cashier","CASHIER"),("waiter","Waiter123!","Waiter","WAITER"),("kitchen","Kitchen123!","Kitchen","KITCHEN")]
+("cashier","Cashier123!","Cashier","CASHIER"),("waiter","Waiter123!","Waiter","WAITER"),("kitchen","Kitchen123!","Kitchen","KITCHEN"),("stock","Stock123!","Stock","INVENTORY_MANAGER")]
 CATS=["Entrées","Plats","Desserts","Boissons"]
 PRODUCTS=[("Salade Marocaine","Entrées","35"),("Harira","Entrées","25"),("Tajine Poulet Citron","Plats","75"),
 ("Couscous Royal","Plats","95"),("Brochettes Mixtes","Plats","85"),("Pastilla Poulet","Plats","70"),
@@ -50,6 +50,36 @@ def seed(db=None):
                 ("Terrasse","T5",2,0,0),("Terrasse","T6",4,1,0)]:
             if not db.query(RestaurantTable).filter_by(area_id=areas[area_name].id,name=tname).first():
                 db.add(RestaurantTable(area_id=areas[area_name].id,name=tname,capacity=cap,pos_x=x,pos_y=y))
+        # --- Milestone 3 dev seed: supplier, ingredients, recipes (idempotent) ---
+        sup=db.query(Supplier).filter_by(name="Souk Alimentation (démo)").first()
+        if not sup:
+            sup=Supplier(name="Souk Alimentation (démo)",contact_name="Contact démo",phone="0600000000")
+            db.add(sup); db.flush()
+        ING=[("Poulet","kg","20","5","45"),("Semoule","kg","30","10","12"),("Légumes","kg","25","8","10"),
+             ("Tomate","kg","15","5","8"),("Lentilles","kg","10","3","18"),("Thé vert","kg","2","0.5","120"),
+             ("Menthe","kg","3","1","20"),("Sucre","kg","10","3","7"),("Avocat","piece","40","10","6"),
+             ("Lait","L","20","5","9")]
+        ings={}
+        for name,unit,stock,min_stock,cost in ING:
+            ing=db.query(Ingredient).filter_by(name=name).first()
+            if not ing:
+                ing=Ingredient(name=name,unit=unit,current_stock=Decimal(stock),min_stock=Decimal(min_stock),
+                               unit_cost=Decimal(cost),supplier_id=sup.id)
+                db.add(ing); db.flush()
+                db.add(StockMovement(ingredient_id=ing.id,movement_type="IN",quantity_delta=Decimal(stock),
+                                     quantity_after=Decimal(stock),unit_cost=Decimal(cost),reason="Stock initial (seed démo)"))
+            ings[name]=ing
+        RECIPES={"Tajine Poulet Citron":[("Poulet","0.25","5"),("Légumes","0.15","10")],
+                 "Couscous Royal":[("Semoule","0.2","2"),("Poulet","0.15","5"),("Légumes","0.2","10")],
+                 "Harira":[("Tomate","0.1","5"),("Lentilles","0.05","0")],
+                 "Thé à la Menthe":[("Thé vert","0.01","0"),("Menthe","0.02","10"),("Sucre","0.02","0")],
+                 "Jus d'Avocat":[("Avocat","1","0"),("Lait","0.25","0"),("Sucre","0.03","0")]}
+        for pname,items in RECIPES.items():
+            prod=db.query(Product).filter_by(name=pname).first()
+            if prod and not db.query(RecipeItem).filter_by(product_id=prod.id).count():
+                for iname,qty,waste in items:
+                    db.add(RecipeItem(product_id=prod.id,ingredient_id=ings[iname].id,
+                                      quantity=Decimal(qty),waste_percent=Decimal(waste)))
         db.commit(); print("Seed complete (dev-only users created/verified).")
     finally:
         if own: db.close()

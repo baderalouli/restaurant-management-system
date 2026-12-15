@@ -160,3 +160,15 @@ contracts.
 - Soft delete (`deleted_at`) for business entities; hard delete only for dev data.
 - Pagination on list endpoints; no unbounded queries.
 - No fake data in production views — honest empty states.
+
+## Milestone 3 — inventory module
+
+`app/services/inventory.py` owns stock logic: `apply_movement` (ledger +
+negative-stock guard), `recipe_cost` (Decimal cost/margin incl. waste %),
+`deduct_for_order` (atomic, idempotent, shortage check before any movement).
+Order completion (`SERVED → COMPLETED`) calls deduction in the same
+transaction; insufficient stock returns 409 and the order stays SERVED.
+Purchase receipt validates all lines before applying any, then updates stock
+and weighted-average cost. RBAC: `inventory.view/manage/adjust/override`,
+`recipes.view/manage`, `suppliers.view/manage`, `purchases.view/manage`
+(INVENTORY_MANAGER has all except override; override is manager-and-above).
