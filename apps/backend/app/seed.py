@@ -2,21 +2,21 @@
 from decimal import Decimal
 from app.database.base import Base
 from app.database.session import engine, SessionLocal
-from app.models import Role, Permission, User, Category, Product, DiningArea, RestaurantTable, Supplier, Ingredient, StockMovement, RecipeItem
+from app.models import Role, Permission, User, Category, Product, DiningArea, RestaurantTable, Supplier, Ingredient, StockMovement, RecipeItem, DeliveryZone, Employee, Customer
 from app.core.security import hash_password
 
-ALL=["products.view","products.manage","orders.view","orders.create","orders.manage","orders.cancel","orders.discount","kitchen.view","kitchen.update","payments.create","dashboard.view","audit.view","users.manage","tables.view","tables.manage","tables.assign","reservations.view","reservations.manage","inventory.view","inventory.manage","inventory.adjust","inventory.override","recipes.view","recipes.manage","suppliers.view","suppliers.manage","purchases.view","purchases.manage","qr.view","qr.manage"]
+ALL=["products.view","products.manage","orders.view","orders.create","orders.manage","orders.cancel","orders.discount","kitchen.view","kitchen.update","payments.create","dashboard.view","audit.view","users.manage","tables.view","tables.manage","tables.assign","reservations.view","reservations.manage","inventory.view","inventory.manage","inventory.adjust","inventory.override","recipes.view","recipes.manage","suppliers.view","suppliers.manage","purchases.view","purchases.manage","qr.view","qr.manage","cash.view","cash.open","cash.close","cash.movement","payments.refund","customers.view","customers.manage","loyalty.adjust","delivery.view","delivery.manage","delivery.update","employees.view","employees.manage","shifts.view","shifts.manage","attendance.view","attendance.manage","reports.view"]
 ROLE_PERMS={
  "SUPER_ADMIN":ALL,"OWNER":ALL,
  "MANAGER":[p for p in ALL if p!="users.manage"],
- "CASHIER":["products.view","orders.view","orders.create","orders.manage","payments.create","dashboard.view","tables.view","tables.assign","reservations.view","reservations.manage","qr.view"],
- "WAITER":["products.view","orders.view","orders.create","orders.manage","kitchen.view","tables.view","tables.assign","reservations.view","reservations.manage","qr.view"],
+ "CASHIER":["products.view","orders.view","orders.create","orders.manage","payments.create","dashboard.view","tables.view","tables.assign","reservations.view","reservations.manage","qr.view","cash.view","cash.open","cash.close","cash.movement","customers.view","customers.manage","delivery.view","delivery.manage","attendance.view","attendance.manage"],
+ "WAITER":["products.view","orders.view","orders.create","orders.manage","kitchen.view","tables.view","tables.assign","reservations.view","reservations.manage","qr.view","customers.view","delivery.view","attendance.view","attendance.manage"],
  "KITCHEN":["products.view","orders.view","kitchen.view","kitchen.update","tables.view","inventory.view","recipes.view"],
  "INVENTORY_MANAGER":["products.view","products.manage","dashboard.view","inventory.view","inventory.manage","inventory.adjust","recipes.view","recipes.manage","suppliers.view","suppliers.manage","purchases.view","purchases.manage"],
- "DELIVERY_DRIVER":["orders.view","orders.manage"],
+ "DELIVERY_DRIVER":["orders.view","orders.manage","delivery.view","delivery.update","customers.view","attendance.view","attendance.manage"],
 }
 USERS=[("admin","Admin123!","Admin","SUPER_ADMIN"),("manager","Manager123!","Manager","MANAGER"),
-("cashier","Cashier123!","Cashier","CASHIER"),("waiter","Waiter123!","Waiter","WAITER"),("kitchen","Kitchen123!","Kitchen","KITCHEN"),("stock","Stock123!","Stock","INVENTORY_MANAGER")]
+("cashier","Cashier123!","Cashier","CASHIER"),("waiter","Waiter123!","Waiter","WAITER"),("kitchen","Kitchen123!","Kitchen","KITCHEN"),("stock","Stock123!","Stock","INVENTORY_MANAGER"),("driver","Driver123!","Livreur","DELIVERY_DRIVER")]
 CATS=["Entrées","Plats","Desserts","Boissons"]
 PRODUCTS=[("Salade Marocaine","Entrées","35"),("Harira","Entrées","25"),("Tajine Poulet Citron","Plats","75"),
 ("Couscous Royal","Plats","95"),("Brochettes Mixtes","Plats","85"),("Pastilla Poulet","Plats","70"),
@@ -80,6 +80,17 @@ def seed(db=None):
                 for iname,qty,waste in items:
                     db.add(RecipeItem(product_id=prod.id,ingredient_id=ings[iname].id,
                                       quantity=Decimal(qty),waste_percent=Decimal(waste)))
+        # --- Milestone 4 dev seed: zones, employees, demo customer (idempotent) ---
+        for zname,fee,min_order,mins in [("Centre-ville","10","50",30),("Périphérie","20","80",45)]:
+            if not db.query(DeliveryZone).filter_by(name=zname).first():
+                db.add(DeliveryZone(name=zname,fee=Decimal(fee),min_order=Decimal(min_order),estimated_minutes=mins))
+        POSITIONS={"admin":"Administrateur","manager":"Gérant","cashier":"Caissier","waiter":"Serveur","kitchen":"Cuisinier","stock":"Magasinier","driver":"Livreur"}
+        for username,pwd,full,role in USERS:
+            u=db.query(User).filter_by(username=username).first()
+            if u and not db.query(Employee).filter_by(user_id=u.id).first():
+                db.add(Employee(user_id=u.id,full_name=full,position=POSITIONS.get(username),base_salary=Decimal("4000")))
+        if not db.query(Customer).filter_by(phone="0600000001").first():
+            db.add(Customer(name="Client Démo",phone="0600000001",address="Adresse démo"))
         db.commit(); print("Seed complete (dev-only users created/verified).")
     finally:
         if own: db.close()

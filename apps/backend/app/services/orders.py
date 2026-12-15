@@ -14,7 +14,8 @@ def _q(v):
 
 def create_order_record(db, *, order_type, items, user_id=None, table=None,
                         table_number=None, waiter_id=None, customer_name=None,
-                        discount_percent=Decimal("0"), source="POS",
+                        discount_percent=Decimal("0"), source="POS", customer_id=None,
+                        delivery_fee=Decimal("0"),
                         idempotency_key=None, tracking_token_hash=None,
                         initial_status="DRAFT", max_quantity_per_item=None):
     """Validate items, compute Decimal totals server-side, create order.
@@ -43,14 +44,15 @@ def create_order_record(db, *, order_type, items, user_id=None, table=None,
         lines.append((p, quantity, note, line))
     subtotal = _q(subtotal); tax_total = _q(tax_total)
     discount_total = _q((subtotal + tax_total) * Decimal(str(discount_percent)) / Decimal("100"))
-    total = _q(subtotal + tax_total - discount_total)
+    total = _q(subtotal + tax_total - discount_total + Decimal(str(delivery_fee)))
     today = datetime.now(timezone.utc).strftime("%Y%m%d")
     count = db.query(Order).filter(Order.order_number.like(f"CMD-{today}-%")).count()
     order = Order(order_number=f"CMD-{today}-{count + 1:04d}", order_type=order_type,
                   table_number=table.name if table else table_number,
                   table_id=table.id if table else None,
                   waiter_id=waiter_id or (table.waiter_id if table else None),
-                  customer_name=customer_name, status=initial_status,
+                  customer_name=customer_name, customer_id=customer_id,
+                  delivery_fee=delivery_fee, status=initial_status,
                   discount_percent=discount_percent, subtotal=subtotal,
                   tax_total=tax_total, discount_total=discount_total, total=total,
                   created_by=user_id, source=source,

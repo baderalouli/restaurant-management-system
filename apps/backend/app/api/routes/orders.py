@@ -3,12 +3,13 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.database.session import get_db
-from app.models import Order, OrderItem, Product, RestaurantTable, User
+from app.models import Order, OrderItem, Product, RestaurantTable, User, Customer
 from app.schemas import OrderIn, OrderItemIn, TransitionIn, TransferTableIn, MergeIn, SplitIn, order_out
 from app.core.deps import get_current_user, require_perm
 from app.services import audit, recalc_order, refresh_table_status
 from app.services.inventory import deduct_for_order, InsufficientStock
 from app.services.orders import create_order_record
+from app.services.operations import earn_loyalty_for_order
 router=APIRouter(prefix="/api/orders",tags=["orders"])
 CENT=Decimal("0.01")
 def q(v): return Decimal(v).quantize(CENT,rounding=ROUND_HALF_UP)
@@ -28,9 +29,14 @@ def create_order(data:OrderIn,db:Session=Depends(get_db),user=Depends(require_pe
         if table.status=="OUT_OF_SERVICE": raise HTTPException(409,"Table out of service")
     if data.waiter_id is not None and not db.get(User,data.waiter_id):
         raise HTTPException(422,"Invalid waiter_id")
+    customer_name=data.customer_name
+    if data.customer_id is not None:
+        cust=db.get(Customer,data.customer_id)
+        if not cust or cust.deleted_at: raise HTTPException(422,"Invalid customer_id")
+        customer_name=customer_name or cust.name
     order=create_order_record(db,order_type=data.order_type,items=data.items,user_id=user.id,
       table=table,table_number=data.table_number,waiter_id=data.waiter_id,
-      customer_name=data.customer_name,discount_percent=data.discount_percent,source="POS")
+      customer_name=customer_name,customer_id=data.customer_id,discount_percent=data.discount_percent,source="POS")
     db.commit(); db.refresh(order); return order_out(order)
 @router.get("")
 def list_orders(status:str|None=None,db:Session=Depends(get_db),user=Depends(require_perm("orders.view"))):
@@ -68,6 +74,7 @@ def transition(oid:int,data:TransitionIn,db:Session=Depends(get_db),user=Depends
             raise HTTPException(409,{"message":"Insufficient stock to complete order","shortages":e.shortages})
         if movements:
             audit(db,user.id,"stock_deducted","order",o.id,{"movements":len(movements),"override":allow_negative})
+        earn_loyalty_for_order(db,o,user_id=user.id)
     o.status=to
     if to=="CANCELLED":
         o.cancel_reason=data.reason; audit(db,user.id,"order_cancelled","order",o.id,{"reason":data.reason})
@@ -136,7 +143,7 @@ def split_order(oid:int,data:SplitIn,db:Session=Depends(get_db),user=Depends(req
     today=datetime.now(timezone.utc).strftime("%Y%m%d")
     count=db.query(Order).filter(Order.order_number.like(f"CMD-{today}-%")).count()
     new=Order(order_number=f"CMD-{today}-{count+1:04d}",order_type=o.order_type,table_id=o.table_id,
-              table_number=o.table_number,waiter_id=o.waiter_id,customer_name=o.customer_name,
+              table_number=o.table_number,waiter_id=o.waiter_id,customer_name=o.customer_name,customer_id=o.customer_id,
               status=o.status,discount_percent=Decimal("0"),subtotal=Decimal("0"),tax_total=Decimal("0"),
               discount_total=Decimal("0"),total=Decimal("0"),created_by=user.id)
     db.add(new); db.flush()

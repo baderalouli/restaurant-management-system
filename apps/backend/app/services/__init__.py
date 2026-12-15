@@ -11,7 +11,7 @@ def recalc_order(order):
     tax=sum((_q(Decimal(str(i.line_total))*Decimal(str(i.tax_rate))/Decimal("100")) for i in order.items),Decimal("0"))
     order.subtotal=_q(subtotal); order.tax_total=_q(tax)
     order.discount_total=_q((order.subtotal+order.tax_total)*Decimal(str(order.discount_percent))/Decimal("100"))
-    order.total=_q(order.subtotal+order.tax_total-order.discount_total)
+    order.total=_q(order.subtotal+order.tax_total-order.discount_total+Decimal(str(getattr(order,"delivery_fee",0) or 0)))
     return order
 def refresh_table_status(db,table_id):
     """Free a table when it has no active (non-terminal) order; never overrides OUT_OF_SERVICE."""

@@ -15,7 +15,7 @@ class ProductUpdate(BaseModel):
 class OrderItemIn(BaseModel): product_id:int; quantity:int; note:Optional[str]=None
 class OrderIn(BaseModel):
     order_type:str; table_number:Optional[str]=None; customer_name:Optional[str]=None
-    table_id:Optional[int]=None; waiter_id:Optional[int]=None
+    table_id:Optional[int]=None; waiter_id:Optional[int]=None; customer_id:Optional[int]=None
     discount_percent:Decimal=Decimal("0"); items:List[OrderItemIn]
 class TransitionIn(BaseModel): to_status:str; reason:Optional[str]=None; stock_override:bool=False
 class PaymentIn(BaseModel): method:str; amount:Decimal
@@ -26,9 +26,9 @@ def order_out(o):
     return {"id":o.id,"order_number":o.order_number,"order_type":o.order_type,"table_number":o.table_number,"customer_name":o.customer_name,
     "status":o.status,"discount_percent":money(o.discount_percent),"subtotal":money(o.subtotal),"tax_total":money(o.tax_total),
     "discount_total":money(o.discount_total),"total":money(o.total),"amount_paid":money(o.amount_paid),"payment_status":o.payment_status,
-    "created_at":o.created_at.isoformat() if o.created_at else None,"source":getattr(o,"source","POS"),"table_id":getattr(o,"table_id",None),"waiter_id":getattr(o,"waiter_id",None),
+    "customer_id":getattr(o,"customer_id",None),"delivery_fee":money(getattr(o,"delivery_fee",0) or 0),"created_at":o.created_at.isoformat() if o.created_at else None,"source":getattr(o,"source","POS"),"table_id":getattr(o,"table_id",None),"waiter_id":getattr(o,"waiter_id",None),
     "items":[{"id":i.id,"product_id":i.product_id,"name":i.product_name,"product_name":i.product_name,"quantity":i.quantity,"unit_price":money(i.unit_price),"tax_rate":money(i.tax_rate),"line_total":money(i.line_total),"note":i.note} for i in o.items],
-    "payments":[{"id":p.id,"method":p.method,"amount":money(p.amount),"created_at":p.created_at.isoformat() if p.created_at else None} for p in o.payments]}
+    "payments":[{"id":p.id,"method":p.method,"amount":money(p.amount),"reason":getattr(p,"reason",None),"created_at":p.created_at.isoformat() if p.created_at else None} for p in o.payments]}
 
 class AreaIn(BaseModel): name:str=Field(min_length=1,max_length=120); sort_order:int=0
 class TableIn(BaseModel):
@@ -124,3 +124,93 @@ class PublicOrderIn(BaseModel):
     customer_name:Optional[str]=Field(default=None,max_length=120)
     note:Optional[str]=Field(default=None,max_length=500)
     items:List[PublicOrderItemIn]
+
+# --- Milestone 4 schemas ---
+class CashSessionIn(BaseModel):
+    opening_float:Decimal=Field(default=Decimal("0"),ge=0); notes:Optional[str]=None
+class CashMovementIn(BaseModel):
+    movement_type:str; amount:Decimal=Field(gt=0); reason:str=Field(min_length=1)
+class CashCloseIn(BaseModel):
+    counted_cash:Decimal=Field(ge=0); notes:Optional[str]=None
+class RefundIn(BaseModel):
+    amount:Decimal=Field(gt=0); method:str="CASH"; reason:str=Field(min_length=1)
+class CustomerIn(BaseModel):
+    name:str=Field(min_length=1,max_length=160); phone:Optional[str]=None
+    email:Optional[str]=None; address:Optional[str]=None; notes:Optional[str]=None
+class CustomerUpdate(BaseModel):
+    name:Optional[str]=Field(default=None,min_length=1); phone:Optional[str]=None
+    email:Optional[str]=None; address:Optional[str]=None; notes:Optional[str]=None
+    is_active:Optional[bool]=None
+class LoyaltyIn(BaseModel):
+    points_delta:int; reason:str=Field(min_length=1)
+class DeliveryZoneIn(BaseModel):
+    name:str=Field(min_length=1,max_length=120); fee:Decimal=Field(default=Decimal("0"),ge=0)
+    min_order:Decimal=Field(default=Decimal("0"),ge=0)
+    estimated_minutes:int=Field(default=30,ge=1,le=600); is_active:bool=True
+class DeliveryZoneUpdate(BaseModel):
+    name:Optional[str]=Field(default=None,min_length=1); fee:Optional[Decimal]=Field(default=None,ge=0)
+    min_order:Optional[Decimal]=Field(default=None,ge=0)
+    estimated_minutes:Optional[int]=Field(default=None,ge=1,le=600); is_active:Optional[bool]=None
+class DeliveryIn(BaseModel):
+    order_id:int; zone_id:Optional[int]=None; address:str=Field(min_length=1)
+    phone:Optional[str]=None; customer_id:Optional[int]=None; driver_id:Optional[int]=None
+    payment_on_delivery:bool=False; notes:Optional[str]=None
+class DeliveryAssignIn(BaseModel): driver_id:int
+class DeliveryTransitionIn(BaseModel): to_status:str
+class EmployeeIn(BaseModel):
+    full_name:str=Field(min_length=1,max_length=160); phone:Optional[str]=None
+    email:Optional[str]=None; position:Optional[str]=None; hire_date:Optional[datetime]=None
+    base_salary:Decimal=Field(default=Decimal("0"),ge=0)
+    username:Optional[str]=None; password:Optional[str]=Field(default=None,min_length=8)
+    roles:List[str]=[]
+class EmployeeUpdate(BaseModel):
+    full_name:Optional[str]=Field(default=None,min_length=1); phone:Optional[str]=None
+    email:Optional[str]=None; position:Optional[str]=None; hire_date:Optional[datetime]=None
+    base_salary:Optional[Decimal]=Field(default=None,ge=0); is_active:Optional[bool]=None
+class EmployeeRolesIn(BaseModel): roles:List[str]
+class ShiftIn(BaseModel):
+    employee_id:int; starts_at:datetime; ends_at:datetime
+    role_label:Optional[str]=None; notes:Optional[str]=None
+class AttendanceIn(BaseModel):
+    employee_id:int; notes:Optional[str]=None
+def _iso(v): return v.isoformat() if v else None
+def customer_out(c,orders_count=0,total_spent=Decimal("0")):
+    return {"id":c.id,"name":c.name,"phone":c.phone,"email":c.email,"address":c.address,
+    "notes":c.notes,"loyalty_points":c.loyalty_points,"orders_count":orders_count,
+    "total_spent":money(total_spent),"is_active":c.is_active,"created_at":_iso(c.created_at)}
+def zone_out(z):
+    return {"id":z.id,"name":z.name,"fee":money(z.fee),"min_order":money(z.min_order),
+    "estimated_minutes":z.estimated_minutes,"is_active":z.is_active}
+def delivery_out(d,driver_name=None):
+    return {"id":d.id,"order_id":d.order_id,
+    "order_number":d.order.order_number if d.order else None,
+    "order_total":money(d.order.total) if d.order else None,
+    "payment_status":d.order.payment_status if d.order else None,
+    "customer_id":d.customer_id,"customer_name":(d.customer.name if d.customer else (d.order.customer_name if d.order else None)),
+    "zone_id":d.zone_id,"zone_name":d.zone.name if d.zone else None,
+    "driver_id":d.driver_id,"driver_name":driver_name,
+    "address":d.address,"phone":d.phone,"fee":money(d.fee),"status":d.status,
+    "payment_on_delivery":d.payment_on_delivery,"notes":d.notes,
+    "created_at":_iso(d.created_at),"assigned_at":_iso(d.assigned_at),
+    "picked_up_at":_iso(d.picked_up_at),"delivered_at":_iso(d.delivered_at)}
+def employee_out(e):
+    return {"id":e.id,"user_id":e.user_id,
+    "username":e.user.username if e.user else None,
+    "full_name":e.full_name,"phone":e.phone,"email":e.email,"position":e.position,
+    "hire_date":_iso(e.hire_date),"base_salary":money(e.base_salary),
+    "is_active":e.is_active,"roles":e.user.role_names if e.user else []}
+def shift_out(sh):
+    return {"id":sh.id,"employee_id":sh.employee_id,
+    "employee_name":sh.employee.full_name if sh.employee else None,
+    "starts_at":_iso(sh.starts_at),"ends_at":_iso(sh.ends_at),
+    "role_label":sh.role_label,"status":sh.status,"notes":sh.notes}
+def attendance_out(a):
+    worked=None
+    if a.clock_out and a.clock_in:
+        ci=a.clock_in.replace(tzinfo=None) if a.clock_in.tzinfo else a.clock_in
+        co=a.clock_out.replace(tzinfo=None) if a.clock_out.tzinfo else a.clock_out
+        worked=int((co-ci).total_seconds()//60)
+    return {"id":a.id,"employee_id":a.employee_id,
+    "employee_name":a.employee.full_name if a.employee else None,
+    "clock_in":_iso(a.clock_in),"clock_out":_iso(a.clock_out),
+    "worked_minutes":worked,"notes":a.notes}
