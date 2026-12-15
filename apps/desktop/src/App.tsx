@@ -1,0 +1,65 @@
+import type { ReactNode } from 'react';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useAuth } from './stores/auth';
+import Layout from './components/Layout';
+import Login from './pages/Login';
+import Dashboard from './pages/Dashboard';
+import Pos from './pages/Pos';
+import Orders from './pages/Orders';
+import Kitchen from './pages/Kitchen';
+import Products from './pages/Products';
+import Settings from './pages/Settings';
+import Audit from './pages/Audit';
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, staleTime: 10_000 } },
+});
+
+function RequireAuth({ children }: { children: ReactNode }) {
+  const token = useAuth((s) => s.token);
+  if (!token) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+}
+
+function RequirePermission({ permission, children }: { permission: string; children: ReactNode }) {
+  const hasPermission = useAuth((s) => s.hasPermission);
+  if (!hasPermission(permission)) return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
+export default function App() {
+  // HashRouter : fonctionne aussi bien en dev (http) que dans Electron (file://).
+  return (
+    <QueryClientProvider client={queryClient}>
+      <HashRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route
+            element={
+              <RequireAuth>
+                <Layout />
+              </RequireAuth>
+            }
+          >
+            <Route index element={<Dashboard />} />
+            <Route path="pos" element={<Pos />} />
+            <Route path="commandes" element={<Orders />} />
+            <Route path="cuisine" element={<Kitchen />} />
+            <Route path="produits" element={<Products />} />
+            <Route
+              path="audit"
+              element={
+                <RequirePermission permission="audit.view">
+                  <Audit />
+                </RequirePermission>
+              }
+            />
+            <Route path="parametres" element={<Settings />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </HashRouter>
+    </QueryClientProvider>
+  );
+}

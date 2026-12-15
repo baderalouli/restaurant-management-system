@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+/* Dark mode piloté par la classe .dark sur <html> (bascule manuelle). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+html, body, #root { height: 100%; }
+body { @apply bg-stone-100 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100; }
+
+/* Impression du reçu uniquement */
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area {
+    position: absolute; inset: 0 auto auto 0; width: 80mm;
+    color: #000 !important; background: #fff !important;
+    font-family: ui-monospace, monospace; font-size: 12px;
+  }
+}

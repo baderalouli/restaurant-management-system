@@ -1,0 +1,75 @@
+import type { OrderStatus, OrderType, PaymentMethod } from '../api/types';
+
+const mad = new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD' });
+
+export function formatMAD(value: string | number | null | undefined): string {
+  const n = typeof value === 'string' ? Number(value) : value;
+  if (n === null || n === undefined || Number.isNaN(n)) return '—';
+  return mad.format(n);
+}
+
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat('fr-MA', { dateStyle: 'short', timeStyle: 'short' }).format(d);
+}
+
+export const STATUS_LABELS: Record<OrderStatus, string> = {
+  DRAFT: 'Brouillon',
+  CONFIRMED: 'Confirmée',
+  SENT_TO_KITCHEN: 'Envoyée en cuisine',
+  PREPARING: 'En préparation',
+  READY: 'Prête',
+  SERVED: 'Servie',
+  COMPLETED: 'Terminée',
+  CANCELLED: 'Annulée',
+};
+
+export const ALL_STATUSES = Object.keys(STATUS_LABELS) as OrderStatus[];
+
+/** Transitions valides depuis chaque statut (le backend reste l'autorité). */
+export const NEXT_STATUSES: Record<OrderStatus, OrderStatus[]> = {
+  DRAFT: ['CONFIRMED', 'CANCELLED'],
+  CONFIRMED: ['SENT_TO_KITCHEN', 'CANCELLED'],
+  SENT_TO_KITCHEN: ['PREPARING', 'CANCELLED'],
+  PREPARING: ['READY'],
+  READY: ['SERVED'],
+  SERVED: ['COMPLETED'],
+  COMPLETED: [],
+  CANCELLED: [],
+};
+
+export const TRANSITION_LABELS: Partial<Record<OrderStatus, string>> = {
+  CONFIRMED: 'Confirmer',
+  SENT_TO_KITCHEN: 'Envoyer en cuisine',
+  PREPARING: 'Commencer',
+  READY: 'Prêt',
+  SERVED: 'Marquer servie',
+  COMPLETED: 'Terminer',
+  CANCELLED: 'Annuler',
+};
+
+export const ORDER_TYPE_LABELS: Record<OrderType, string> = {
+  DINE_IN: 'Sur place',
+  TAKEAWAY: 'À emporter',
+  DELIVERY: 'Livraison',
+};
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  CASH: 'Espèces',
+  CARD: 'Carte',
+  MIXED: 'Mixte',
+};
+
+export const PAYMENT_STATUS_LABELS: Record<string, string> = {
+  UNPAID: 'Non payée',
+  PARTIAL: 'Partiellement payée',
+  PARTIALLY_PAID: 'Partiellement payée',
+  PAID: 'Payée',
+  REFUNDED: 'Remboursée',
+};
+
+export function paymentStatusLabel(status: string): string {
+  return PAYMENT_STATUS_LABELS[status] ?? status;
+}
