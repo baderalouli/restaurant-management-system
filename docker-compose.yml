@@ -1,11 +1,14 @@
-# Restaurant Management System — local services
+# Restaurant Management System — backend + PostgreSQL 16 (Milestone 7)
 #
-# Milestone 1 honesty note: this file provides PostgreSQL 16 ONLY.
-# The backend still runs directly on the host in development
-# (see README quickstart) and uses SQLite by default.
-# A `backend` service will be added here in the Docker/PostgreSQL
-# milestone, once apps/backend has a Dockerfile. Do not add a
-# backend service pointing at a Dockerfile that does not exist yet.
+# Usage:
+#   cp .env.example .env   # set SECRET_KEY + POSTGRES_PASSWORD for real
+#   docker compose up -d --build
+#   curl http://localhost:8000/api/health
+#
+# The backend runs Alembic migrations at start. The dev seed is never run
+# automatically. NOTE (2026-12-15): this compose file + Dockerfile are
+# written but were NOT executed in the development environment used for
+# Milestone 6/7 (no Docker available there) — verify on first deployment.
 
 services:
   postgres:
@@ -27,5 +30,27 @@ services:
       timeout: 3s
       retries: 10
 
+  backend:
+    build:
+      context: apps/backend
+    container_name: rms-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-rms_user}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-rms}
+      SECRET_KEY: ${SECRET_KEY:-change-me-to-a-long-random-secret}
+      RESTAURANT_NAME: ${RESTAURANT_NAME:-Restaurant Bader}
+      CURRENCY: ${CURRENCY:-MAD}
+      BACKUP_DIR: /data/backups
+      BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY:-}
+      SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-true}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - rms_backups:/data/backups
+
 volumes:
   rms_postgres_data:
+  rms_backups:
