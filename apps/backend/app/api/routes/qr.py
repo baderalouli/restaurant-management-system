@@ -8,8 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.database.session import get_db
-from app.models import (Category, Product, RestaurantTable, TableQrToken, Order,
-                        StaffNotification)
+from app.models import (Category, Product, RestaurantTable, TableQrToken, Order)
 from app.schemas import (QrSettingsIn, QrRegenerateIn, PublicOrderIn, money)
 from app.core.deps import require_perm
 from app.core.config import settings as app_settings
@@ -17,6 +16,7 @@ from app.services import audit
 from app.services.qr import (issue_token, resolve_token, get_settings,
                              set_settings, rate_limited, token_hash)
 from app.services.orders import create_order_record
+from app.services.notifications import create_notification
 
 router = APIRouter(prefix="/api", tags=["qr"])
 
@@ -126,44 +126,6 @@ def deactivate_takeaway_token(db: Session = Depends(get_db),
     return {"ok": True, "deactivated": len(rows)}
 
 
-# ---------- Staff notifications ----------
-@router.get("/notifications")
-def list_notifications(unread_only: bool = False, limit: int = 50,
-                       db: Session = Depends(get_db),
-                       user=Depends(require_perm("orders.view"))):
-    q = db.query(StaffNotification)
-    if unread_only:
-        q = q.filter(StaffNotification.is_read.is_(False))
-    rows = q.order_by(StaffNotification.id.desc()).limit(min(limit, 200)).all()
-    unread = (db.query(StaffNotification)
-              .filter(StaffNotification.is_read.is_(False)).count())
-    return {"unread_count": unread, "items": [
-        {"id": n.id, "type": n.type, "title": n.title, "message": n.message,
-         "order_id": n.order_id, "is_read": n.is_read,
-         "created_at": n.created_at.isoformat() if n.created_at else None}
-        for n in rows]}
-
-
-@router.post("/notifications/{nid}/read")
-def mark_notification_read(nid: int, db: Session = Depends(get_db),
-                           user=Depends(require_perm("orders.view"))):
-    n = db.get(StaffNotification, nid)
-    if not n:
-        raise HTTPException(404, "Notification not found")
-    n.is_read = True
-    db.commit()
-    return {"ok": True}
-
-
-@router.post("/notifications/read-all")
-def mark_all_notifications_read(db: Session = Depends(get_db),
-                                user=Depends(require_perm("orders.view"))):
-    (db.query(StaffNotification).filter(StaffNotification.is_read.is_(False))
-     .update({"is_read": True}))
-    db.commit()
-    return {"ok": True}
-
-
 # ---------- Public: menu / order / tracking ----------
 def _public_context(db, token, request=None):
     cfg = get_settings(db)
@@ -241,12 +203,13 @@ def public_create_order(data: PublicOrderIn, request: Request,
         audit(db, None, "qr_order_note", "order", order.id, {"note": data.note})
     row.last_used_at = datetime.now(timezone.utc)
     where = f"Table {table.name}" if table else "À emporter (QR)"
-    db.add(StaffNotification(
-        type="QR_ORDER", title=f"Nouvelle commande QR — {where}",
+    create_notification(
+        db, "QR_ORDER", title=f"Nouvelle commande QR — {where}",
         message=(f"Commande {order.order_number} · {money(order.total)} MAD"
                  + (" · en attente de confirmation" if initial_status == "DRAFT"
                     else " · envoyée en cuisine")),
-        order_id=order.id))
+        order_id=order.id, entity_type="order", entity_id=order.id,
+        dedupe_key=f"qr_order:{order.id}", priority="HIGH")
     try:
         db.commit()
     except IntegrityError:

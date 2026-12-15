@@ -170,17 +170,52 @@ milestone begins; see `DEVELOPMENT_PLAN.md` for sequencing.
 > idempotent (7 users, 7 employees, 2 zones); live uvicorn smoke (health,
 > cash current, customers, reports) OK.
 
-### Milestone 6 — Backup, notifications, real-time (§ backup, notifications)
+### Milestone 6 — Backup, notifications, real-time (§ backup, notifications) ✅ verified 2026-12-15
 
-- [ ] Manual + scheduled backup; restore drill documented
-- [ ] Notifications: kitchen ready, low stock, reservation reminders
-- [ ] WebSockets live updates for kitchen/POS with polling fallback
+- [x] Manual + scheduled backup (interval/retention settings, optional
+      Fernet encryption); archive verified (zip CRC, manifest, SHA-256,
+      integrity_check, row counts) before SUCCESS; failures recorded +
+      notified; download/import; restore drill documented
+      (`docs/backup-restore.md`)
+- [x] Restore: `backups.restore` (SUPER_ADMIN/OWNER) + typed `RESTAURER`
+      confirmation + archive/checksum verification + verified SAFEGUARD
+      copy of current DB first + Alembic upgrade + automatic rollback to
+      safeguard on failure; audit + notification in restored DB
+- [x] Notifications: QR order, kitchen READY, low stock (crossing + daily
+      scan), reservation reminders (scheduler scan), backup events;
+      role-targeted, deduplicated, per-user read state + preferences
+- [x] WebSockets `/ws/events`: first-message JWT auth, role-filtered
+      persisted events, resume from last event id, resync signal,
+      heartbeat; frontend reconnect backoff + query invalidation +
+      connection indicator; polling fallback kept (kitchen 5 s,
+      notifications 15 s)
+- [x] Alembic `0006_backup_notifications_realtime` (+ permission seeding
+      for existing DBs); French Sauvegardes screen + notification
+      preferences; RBAC `notifications.*`/`backups.*` + audit
 
-### Milestone 7 — PostgreSQL, Docker, offline (§ deployment, offline)
+> Verification 2026-12-15: `pytest tests/backend -q --cov=app` →
+> **54 passed** (41 + 12 M6 + 1 M7 migration), coverage **87%**;
+> `npm test` → **10 passed**; `npm run build` → **passed** (168 modules);
+> alembic head `0006_backup_notifications_realtime` on fresh SQLite;
+> seed twice idempotent; live uvicorn smoke (health, backup create,
+> notifications) OK. PostgreSQL backup path implemented, not executed
+> (no PostgreSQL here).
 
-- [ ] Alembic migrations; SQLite → PostgreSQL data migration + reconciliation
-- [ ] Backend `Dockerfile`; full `docker-compose` (backend + PostgreSQL)
-- [ ] Offline POS queue, idempotent sync, conflict handling UI
+### Milestone 7 — PostgreSQL, Docker, offline (§ deployment, offline) — partial 2026-12-15
+
+- [x] SQLite → PostgreSQL data migration script
+      (`scripts/migrate_db.py`: FK-order copy, non-empty target refusal,
+      row-count + money-sum reconciliation, PG sequence reset) —
+      tested SQLite→SQLite; PostgreSQL target **not executed** here
+- [x] Backend `Dockerfile` (migrations at start, pg client tools,
+      non-root, healthcheck); full `docker-compose` (backend +
+      PostgreSQL + backup volume) — written, **not executed** (no Docker
+      in this environment); verify on first deployment
+- [x] Offline POS design (`docs/offline-sync-design.md`): queue rules,
+      idempotency, conflict handling, blocked operations
+- [ ] Run compose on a Docker host; migrate a real DB to PostgreSQL and
+      reconcile; validate PG backup/restore path
+- [ ] Offline POS queue implementation + conflict UI + disconnect drill
 
 ### Milestone 8 — Installer & hardware (§ desktop packaging, printing)
 

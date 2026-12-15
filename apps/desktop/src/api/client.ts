@@ -8,6 +8,7 @@ import type {
   DeliveryZone, Delivery, DeliveryStatus, DeliveryDriver,
   Employee, EmployeePayload, Shift, Attendance,
   SalesReport, TaxReport, InventoryReport,
+  BackupRecord, BackupSettings, NotificationPreference,
 } from './types';
 
 export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, '');
@@ -175,6 +176,33 @@ export const api = {
     request<{ ok: boolean }>(`/api/notifications/${id}/read`, { method: 'POST' }),
   markAllNotificationsRead: () =>
     request<{ ok: boolean }>('/api/notifications/read-all', { method: 'POST' }),
+  notificationPreferences: () =>
+    request<{ items: NotificationPreference[] }>('/api/notifications/preferences'),
+  updateNotificationPreference: (type: string, enabled: boolean) =>
+    request<NotificationPreference>('/api/notifications/preferences', {
+      method: 'PUT', body: JSON.stringify({ type, enabled }),
+    }),
+  scanNotifications: () =>
+    request<{ reservation_reminders_created: number; low_stock_created: number }>(
+      '/api/notifications/scan', { method: 'POST' }),
+
+  backups: () =>
+    request<{ items: BackupRecord[]; settings: BackupSettings }>('/api/backups'),
+  createBackup: () =>
+    request<BackupRecord>('/api/backups', { method: 'POST' }),
+  updateBackupSettings: (payload: Partial<BackupSettings>) =>
+    request<BackupSettings>('/api/backups/settings', {
+      method: 'PUT', body: JSON.stringify(payload),
+    }),
+  verifyBackup: (id: number) =>
+    request<{ ok: boolean; backup: BackupRecord }>(`/api/backups/${id}/verify`, { method: 'POST' }),
+  restoreBackup: (id: number, confirmation_text: string) =>
+    request<{ ok: boolean; safeguard_filename: string }>(`/api/backups/${id}/restore`, {
+      method: 'POST',
+      body: JSON.stringify({ confirm: true, confirmation_text }),
+    }),
+  deleteBackup: (id: number) =>
+    request<{ ok: boolean }>(`/api/backups/${id}`, { method: 'DELETE' }),
 
   refundOrder: (id: number, amount: number, method: 'CASH' | 'CARD', reason: string) =>
     request<Order>(`/api/orders/${id}/refund`, { method: 'POST', body: JSON.stringify({ amount, method, reason }) }),
@@ -267,6 +295,53 @@ export async function downloadReport(kind: 'csv' | 'pdf', date_from: string, dat
   const a = document.createElement('a');
   a.href = url;
   a.download = `rapport-ventes-${date_from}-${date_to}.${kind}`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/** Importe une archive de sauvegarde (vérifiée côté serveur). */
+export async function importBackup(file: File): Promise<BackupRecord> {
+  const token = localStorage.getItem(TOKEN_KEY);
+  const form = new FormData();
+  form.append('file', file);
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/api/backups/import`, {
+      method: 'POST', body: form,
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } catch {
+    throw new ApiError(0, `Serveur injoignable (${API_URL}).`);
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(res.status, parseDetail(body, res.status));
+  }
+  return (await res.json()) as BackupRecord;
+}
+
+/** Télécharge une sauvegarde authentifiée via blob. */
+export async function downloadBackup(id: number, filename: string): Promise<void> {
+  const token = localStorage.getItem(TOKEN_KEY);
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/api/backups/${id}/download`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } catch {
+    throw new ApiError(0, `Serveur injoignable (${API_URL}).`);
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(res.status, parseDetail(body, res.status));
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();

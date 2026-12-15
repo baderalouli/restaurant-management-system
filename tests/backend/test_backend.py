@@ -2,7 +2,7 @@ from decimal import Decimal
 from conftest import login
 
 def test_health(client):
-    r=client.get("/api/health"); assert r.status_code==200 and r.json()=={"status":"ok"}
+    r=client.get("/api/health"); assert r.status_code==200 and r.json()["status"]=="ok" and r.json()["version"]=="0.7.0"
 def test_login_ok_and_me(client,admin):
     r=client.get("/api/auth/me",headers=admin); assert r.status_code==200
     u=r.json(); assert u["username"]=="admin" and "SUPER_ADMIN" in u["roles"] and "products.manage" in u["permissions"]

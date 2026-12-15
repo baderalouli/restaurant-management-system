@@ -214,3 +214,14 @@ def attendance_out(a):
     "employee_name":a.employee.full_name if a.employee else None,
     "clock_in":_iso(a.clock_in),"clock_out":_iso(a.clock_out),
     "worked_minutes":worked,"notes":a.notes}
+
+# --- Milestone 6 schemas ---
+class BackupSettingsIn(BaseModel):
+    backup_enabled:Optional[bool]=None
+    backup_interval_hours:Optional[int]=Field(default=None,ge=1,le=24*30)
+    backup_retention_count:Optional[int]=Field(default=None,ge=1,le=365)
+class RestoreIn(BaseModel):
+    confirm:bool=False
+    confirmation_text:str=""
+class NotificationPreferenceIn(BaseModel):
+    type:str=Field(min_length=1,max_length=40); enabled:bool

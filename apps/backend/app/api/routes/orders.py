@@ -10,6 +10,8 @@ from app.services import audit, recalc_order, refresh_table_status
 from app.services.inventory import deduct_for_order, InsufficientStock
 from app.services.orders import create_order_record
 from app.services.operations import earn_loyalty_for_order
+from app.services.notifications import notify_order_ready
+from app.services.realtime import queue_event
 router=APIRouter(prefix="/api/orders",tags=["orders"])
 CENT=Decimal("0.01")
 def q(v): return Decimal(v).quantize(CENT,rounding=ROUND_HALF_UP)
@@ -79,6 +81,10 @@ def transition(oid:int,data:TransitionIn,db:Session=Depends(get_db),user=Depends
     if to=="CANCELLED":
         o.cancel_reason=data.reason; audit(db,user.id,"order_cancelled","order",o.id,{"reason":data.reason})
     else: audit(db,user.id,"order_transition","order",o.id,{"to_status":to})
+    if to=="READY": notify_order_ready(db,o)
+    queue_event(db,"order.status_changed",entity_type="order",entity_id=o.id,
+                payload={"order_number":o.order_number,"status":to,
+                         "table_id":o.table_id,"table_number":o.table_number})
     db.flush()
     if to in ("COMPLETED","CANCELLED"): refresh_table_status(db,o.table_id)
     db.commit(); db.refresh(o); return order_out(o)
@@ -101,6 +107,7 @@ def add_item(oid:int,data:OrderItemIn,db:Session=Depends(get_db),user=Depends(re
                      tax_rate=p.tax_rate,quantity=data.quantity,note=data.note,line_total=line))
     db.flush(); db.refresh(o); recalc_order(o)
     audit(db,user.id,"order_item_added","order",o.id,{"product":p.name,"quantity":data.quantity})
+    queue_event(db,"order.updated",entity_type="order",entity_id=o.id,payload={"order_number":o.order_number,"status":o.status})
     db.commit(); db.refresh(o); return order_out(o)
 
 @router.post("/{oid}/transfer-table")
@@ -115,6 +122,8 @@ def transfer_table(oid:int,data:TransferTableIn,db:Session=Depends(get_db),user=
     if table.waiter_id: o.waiter_id=table.waiter_id
     table.status="OCCUPIED"; db.flush(); refresh_table_status(db,old_table_id)
     audit(db,user.id,"order_transferred","order",o.id,{"from_table":old_table_id,"to_table":table.id})
+    queue_event(db,"order.updated",entity_type="order",entity_id=o.id,payload={"order_number":o.order_number,"status":o.status,"table_id":o.table_id})
+    queue_event(db,"table.changed",entity_type="restaurant_table",entity_id=table.id,payload={"status":table.status})
     db.commit(); db.refresh(o); return order_out(o)
 
 @router.post("/{oid}/merge")
@@ -129,6 +138,7 @@ def merge_orders(oid:int,data:MergeIn,db:Session=Depends(get_db),user=Depends(re
     source.status="CANCELLED"; source.cancel_reason=f"Fusionnée dans {target.order_number}"
     db.flush(); refresh_table_status(db,source.table_id)
     audit(db,user.id,"orders_merged","order",target.id,{"source_order_id":source.id})
+    queue_event(db,"order.updated",entity_type="order",entity_id=target.id,payload={"order_number":target.order_number,"status":target.status})
     db.commit(); db.refresh(target); return order_out(target)
 
 @router.post("/{oid}/split",status_code=201)
@@ -150,4 +160,5 @@ def split_order(oid:int,data:SplitIn,db:Session=Depends(get_db),user=Depends(req
     for item in items: item.order_id=new.id
     db.flush(); db.refresh(o); db.refresh(new); recalc_order(o); recalc_order(new)
     audit(db,user.id,"order_split","order",o.id,{"new_order_id":new.id,"item_ids":data.item_ids})
+    queue_event(db,"order.updated",entity_type="order",entity_id=o.id,payload={"order_number":o.order_number,"status":o.status})
     db.commit(); db.refresh(new); return order_out(new)

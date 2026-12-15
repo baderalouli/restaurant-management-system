@@ -6,6 +6,43 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow
 
 ## [Unreleased]
 
+### Added — Milestone 6 backup/notifications/real-time + Milestone 7 partial (verified 2026-12-15)
+
+- Backups: manual + scheduled (interval/retention settings), consistent
+  snapshot (SQLite backup API / `pg_dump`), manifest with SHA-256 and
+  per-table row counts, optional Fernet encryption
+  (`BACKUP_ENCRYPTION_KEY`). A backup is SUCCESS only after re-opening
+  and verifying the archive (CRC, checksum, `integrity_check`, counts);
+  failures are recorded, audited and notified. Download + import
+  (verified before registration).
+- Restore: `backups.restore` permission (SUPER_ADMIN/OWNER by default),
+  typed `RESTAURER` confirmation, archive + recorded-checksum
+  verification, verified SAFEGUARD copy of the current database before
+  overwriting, Alembic upgrade on the restored DB, automatic rollback
+  to the safeguard on failure. Drill documented in
+  `docs/backup-restore.md`.
+- Notifications: QR order, kitchen READY, low stock (downward crossing +
+  daily scan), reservation reminders (scheduler, configurable lead),
+  backup success/failure/restore. Role-targeted, deduplicated,
+  per-user read state and per-user type preferences; French preferences
+  UI + manual scan for managers.
+- Real-time: persisted event log broadcast over `/ws/events` after
+  commit only, role-filtered, first-message JWT auth (token never in
+  URL), resume from last event id with resync signal, heartbeat.
+  Frontend reconnects with backoff, invalidates React Query caches,
+  shows connection status; polling fallback retained.
+- Alembic `0006_backup_notifications_realtime` (also seeds new
+  permissions into existing roles); French Sauvegardes screen.
+- Milestone 7 partial: backend `Dockerfile`, full `docker-compose`
+  (backend + PostgreSQL + backup volume), `scripts/migrate_db.py`
+  (FK-order copy, reconciliation of counts + money sums, PG sequence
+  reset), offline-sync design doc. Docker/PostgreSQL execution not
+  verified in this environment.
+
+> Verified 2026-12-15: pytest 54 passed / 87% coverage; Vitest 10 passed;
+> frontend build passed (168 modules); alembic head 0006 on fresh
+> SQLite; seed twice idempotent; live API smoke OK.
+
 ### Added — Milestone 4 cash/customers/delivery/employees + Milestone 5 reports (verified 2026-12-15)
 
 - Cash sessions: open float (single open session), append-only drawer

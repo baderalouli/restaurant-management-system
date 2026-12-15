@@ -41,6 +41,7 @@ def apply_movement(db, ingredient, movement_type, delta, user_id=None, reason=No
             "unit": ingredient.unit, "available": str(q3(ingredient.current_stock)),
             "required": str(q3(-delta)),
         }])
+    before_stock = Decimal(str(ingredient.current_stock))
     ingredient.current_stock = new_stock
     mv = StockMovement(
         ingredient_id=ingredient.id, movement_type=movement_type,
@@ -50,6 +51,19 @@ def apply_movement(db, ingredient, movement_type, delta, user_id=None, reason=No
         created_by=user_id)
     db.add(mv)
     db.flush()
+    # Milestone 6: low-stock notification on downward crossing + live event.
+    # Imported here to avoid a module cycle at import time.
+    from app.services.notifications import maybe_notify_low_stock_crossing
+    from app.services.realtime import queue_event
+    maybe_notify_low_stock_crossing(db, ingredient, before_stock, new_stock)
+    queue_event(db, "inventory.changed", entity_type="ingredient",
+                entity_id=ingredient.id,
+                payload={"ingredient_name": ingredient.name,
+                         "current_stock": str(new_stock),
+                         "min_stock": str(ingredient.min_stock),
+                         "low_stock": bool(ingredient.is_low_stock)},
+                target_roles=["OWNER", "MANAGER", "INVENTORY_MANAGER",
+                              "KITCHEN"])
     return mv
 
 

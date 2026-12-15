@@ -156,6 +156,14 @@ Definition of done: a backup taken on one machine restores on a clean install an
 app starts on the restored data (drill performed and documented); kitchen screen updates
 without manual refresh; WebSocket disconnect degrades gracefully.
 
+**Status: ✅ DONE 2026-12-15** — verified backups (manual/scheduled/import,
+optional encryption), restore with safeguard + rollback, role-targeted
+notifications (ready/low-stock/reservation/backup), WebSockets with
+resume + polling fallback; 54 pytest passed (87%), 10 Vitest, build
+passed (168 modules), Alembic `0006_backup_notifications_realtime`.
+Restore drill documented in `docs/backup-restore.md` and automated in
+tests. PostgreSQL backup path implemented but not executed here.
+
 ### Milestone 7 — PostgreSQL, Docker, offline
 
 Scope: PostgreSQL as the production database (migrations, e.g. Alembic), full
@@ -165,6 +173,12 @@ rules, sync status UI), data migration SQLite → PostgreSQL.
 Definition of done: fresh `docker compose up` yields a working system; migrated data
 passes reconciliation checks; POS keeps taking orders with the API unreachable and syncs
 without duplicates or lost payments when it returns (tested scenario).
+
+**Status: ◐ PARTIAL 2026-12-15** — backend Dockerfile + full compose
+written (not executed: no Docker here), `scripts/migrate_db.py` with
+reconciliation tested SQLite→SQLite, offline design documented
+(`docs/offline-sync-design.md`). Remaining: run compose + real
+PostgreSQL migration/backup validation, implement offline queue.
 
 ### Milestone 8 — Windows installer & hardening
 

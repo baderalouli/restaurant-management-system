@@ -200,3 +200,32 @@ for sales/tax reports and ingredients for valuation; CSV (UTF-8 BOM, `;`)
 and a dependency-free minimal PDF are generated server-side. RBAC:
 `cash.*`, `payments.refund`, `customers.*`, `loyalty.adjust`, `delivery.*`,
 `employees.*`, `shifts.*`, `attendance.*`, `reports.view` — all audited.
+
+## Milestone 6 — backup, notifications, real-time
+
+`app/services/backup.py`: consistent snapshot (SQLite backup API /
+`pg_dump`), manifest + SHA-256, archive re-opened and verified before a
+backup may be SUCCESS; optional Fernet encryption
+(`BACKUP_ENCRYPTION_KEY`); retention pruning (never safeguards, never the
+last success). Restore (`backups.restore`, SUPER_ADMIN/OWNER default)
+requires typed confirmation, verifies the archive and its recorded
+checksum, takes a verified SAFEGUARD backup of the current DB first,
+runs Alembic `upgrade head`, and rolls back to the safeguard on failure.
+Import endpoint registers externally produced archives after the same
+verification. See `docs/backup-restore.md`.
+
+`app/services/notifications.py`: role-targeted, deduplicated
+(`dedupe_key` unique) staff notifications with per-user read state
+(`notification_reads`) and per-user type preferences. Generated for QR
+orders, kitchen READY, low-stock downward crossing + daily scan,
+reservation reminders (scheduler scan, lead configurable), backup
+success/failure/restore. RBAC: `notifications.view` (all staff),
+`notifications.manage` (manager+, manual scan).
+
+`app/services/realtime.py` + `app/api/routes/realtime.py`: events are
+persisted in `realtime_events` in the business transaction and broadcast
+over `/ws/events` only after commit (`after_commit`), filtered by role.
+Clients authenticate with a first message (token never in URL), resume
+from their last event id, and fall back to REST polling when disconnected
+(kitchen 5 s, notifications 15 s). `app/services/scheduler.py` runs the
+scans + scheduled backups in the FastAPI lifespan.

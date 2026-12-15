@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../stores/auth';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
+import { useRealtime } from '../lib/useRealtime';
 
 const THEME_KEY = 'rms_theme';
 
@@ -43,7 +44,8 @@ const NAV: NavItem[] = [
   { to: '/livraison', label: 'Livraison', permission: 'delivery.view' },
   { to: '/employes', label: 'Employés', permission: 'employees.view' },
   { to: '/rapports', label: 'Rapports', permission: 'reports.view' },
-  { to: '/notifications', label: 'Notifications' },
+  { to: '/notifications', label: 'Notifications', permission: 'notifications.view' },
+  { to: '/sauvegardes', label: 'Sauvegardes', permission: 'backups.view' },
   { to: '/audit', label: 'Audit', permission: 'audit.view' },
   { to: '/parametres', label: 'Paramètres / Compte' },
 ];
@@ -51,6 +53,8 @@ const NAV: NavItem[] = [
 export default function Layout() {
   const { dark, toggle } = useTheme();
   const user = useAuth((s) => s.user);
+  const token = useAuth((s) => s.token);
+  const realtimeStatus = useRealtime(token);
   const hasPermission = useAuth((s) => s.hasPermission);
   const logout = useAuth((s) => s.logout);
   const navigate = useNavigate();
@@ -96,6 +100,13 @@ export default function Layout() {
           ))}
         </nav>
         <div className="space-y-2 border-t border-stone-200 p-3 dark:border-stone-800">
+          <p className="px-1 text-xs text-stone-500 dark:text-stone-400" role="status">
+            {realtimeStatus === 'connected'
+              ? '🟢 Temps réel connecté'
+              : realtimeStatus === 'connecting'
+                ? '🟡 Temps réel : connexion…'
+                : '🔴 Temps réel déconnecté — actualisation automatique (polling)'}
+          </p>
           <button
             onClick={toggle}
             className="w-full rounded-lg bg-stone-200 px-3 py-2 text-sm font-medium text-stone-900 hover:bg-stone-300 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700"

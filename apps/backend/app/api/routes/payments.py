@@ -8,6 +8,7 @@ from app.core.deps import require_perm, get_current_user
 from app.core.config import settings
 from app.services import audit
 from app.services.operations import current_open_session
+from app.services.realtime import queue_event
 router=APIRouter(prefix="/api/orders",tags=["payments"])
 @router.post("/{oid}/payments",status_code=201)
 def pay(oid:int,data:PaymentIn,db:Session=Depends(get_db),user=Depends(require_perm("payments.create"))):
@@ -21,6 +22,7 @@ def pay(oid:int,data:PaymentIn,db:Session=Depends(get_db),user=Depends(require_p
     sess=current_open_session(db)
     p=Payment(order_id=o.id,method=data.method,amount=data.amount,created_by=user.id,cash_session_id=sess.id if sess else None); db.add(p); db.flush()
     audit(db,user.id,"payment_created","order",o.id,{"payment_id":p.id,"method":data.method,"amount":str(data.amount)})
+    queue_event(db,"order.payment",entity_type="order",entity_id=o.id,payload={"order_number":o.order_number,"payment_status":o.payment_status,"amount":str(data.amount)})
     db.commit(); db.refresh(o); return order_out(o)
 @router.get("/{oid}/receipt")
 def receipt(oid:int,db:Session=Depends(get_db),user=Depends(get_current_user)):
@@ -46,4 +48,5 @@ def refund(oid:int,data:RefundIn,db:Session=Depends(get_db),user=Depends(require
               cash_session_id=sess.id if sess else None,reason=data.reason)
     db.add(p); db.flush()
     audit(db,user.id,"payment_refunded","order",o.id,{"payment_id":p.id,"method":data.method,"amount":str(data.amount),"reason":data.reason})
+    queue_event(db,"order.payment",entity_type="order",entity_id=o.id,payload={"order_number":o.order_number,"payment_status":o.payment_status,"amount":str(-data.amount)})
     db.commit(); db.refresh(o); return order_out(o)

@@ -24,6 +24,7 @@ import Clients from './pages/Clients';
 import Livraison from './pages/Livraison';
 import Employes from './pages/Employes';
 import Rapports from './pages/Rapports';
+import Backups from './pages/Backups';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 10_000 } },
@@ -66,7 +67,8 @@ export default function App() {
             <Route path="recettes" element={<RequirePermission permission="recipes.view"><Recipes /></RequirePermission>} />
             <Route path="fournisseurs" element={<RequirePermission permission="suppliers.view"><Suppliers /></RequirePermission>} />
             <Route path="qr" element={<RequirePermission permission="qr.view"><QrAdmin /></RequirePermission>} />
-            <Route path="notifications" element={<Notifications />} />
+            <Route path="notifications" element={<RequirePermission permission="notifications.view"><Notifications /></RequirePermission>} />
+            <Route path="sauvegardes" element={<RequirePermission permission="backups.view"><Backups /></RequirePermission>} />
             <Route path="reservations" element={<RequirePermission permission="reservations.view"><Reservations /></RequirePermission>} />
             <Route
               path="audit"

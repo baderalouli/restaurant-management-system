@@ -79,3 +79,44 @@ Migrations: alembic head `0005_cash_customers_delivery_employees` on fresh
 SQLite; seed twice idempotent (7 users, 7 employees, 2 zones, demo customer).
 Live smoke: uvicorn + login + `/api/health`, cash current, customers,
 reports/sales all OK. Playwright still not run (no browser harness).
+
+## Milestone 6 + 7-partial run (2026-12-15)
+
+```
+cd apps/backend && SCHEDULER_ENABLED=false .venv/bin/python -m pytest ../../tests/backend -q --cov=app
+→ 54 passed, 1 warning (Starlette deprecation), TOTAL coverage 87%
+cd apps/desktop && npm test → 10 passed; npm run build → passed (168 modules)
+```
+
+| Suite | Tests | Covers |
+|---|---|---|
+| `test_m6_backup_notifications_realtime.py` | 12 | ORDER_READY targeting/per-user read/preferences, low-stock crossing + scan dedupe, reservation reminder dedupe, backup create/verify/download/RBAC/settings, retention, corrupt archive → FAILED + restore blocked, encrypted backup roundtrip + missing-key failure, import verify/register + RBAC + corrupt rejection, scheduler tick due/not-due, WebSocket auth/resume/live push/bad token, restore confirmation+permission+safeguard+data-back+audit/notification |
+| `test_m7_migration.py` | 1 | `scripts/migrate_db.py` SQLite→SQLite copy + reconciliation, non-empty target refusal, `--force` re-copy |
+
+New-module coverage: `services/notifications.py` 94%,
+`api/routes/notifications.py` 90%, `services/realtime.py` 87%,
+`api/routes/backups.py` 83%, `api/routes/realtime.py` 82%,
+`services/backup.py` 74% (PostgreSQL branches + rollback paths untested
+here), `services/scheduler.py` 54% (async loop untested; tick function
+tested). Overall 87%.
+
+Migrations: alembic head `0006_backup_notifications_realtime` on fresh
+SQLite (new tables + notification columns present). Seed run twice
+idempotent. Live smoke: uvicorn + health 0.7.0 + backup create
+(SUCCESS, verified) + notifications list OK.
+
+Bugs found and fixed during this work:
+1. WebSocket `Connection` dataclass was unhashable in the hub set
+   (`eq=False` fix) — caught by the WS test.
+2. Appending bytes to a zip did not fail verification (zip readers ignore
+   trailing garbage) — verify/restore now also compare the archive
+   SHA-256 against the checksum recorded at creation.
+3. Restore hit `DetachedInstanceError` after closing the session —
+   plain values are captured before the DB swap.
+4. Full-suite order: the M1 lockout test locks the seeded waiter, so M6
+   tests create fresh users via the employees API.
+
+Not executed here (honest limits): Docker compose build/run, PostgreSQL
+backup/restore and SQLite→PostgreSQL migration against a real
+PostgreSQL, Playwright browser E2E. No Docker/PostgreSQL/browser harness
+in this environment.

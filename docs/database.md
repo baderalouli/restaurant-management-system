@@ -185,3 +185,17 @@ position, base salary), `shifts` (overlap-checked), `attendance`
 server-side total recalculation); `payments` gains `cash_session_id` + `reason`
 (refunds are negative payment rows — never deleted). Reports (M5) add no
 tables: they aggregate orders/payments/ingredients.
+
+## Milestone 6 tables (2026-12-15, migration `0006_backup_notifications_realtime`)
+
+`backup_records` (filename basename only, kind MANUAL/SCHEDULED/
+SAFEGUARD/IMPORTED, status SUCCESS only after verification, sha256,
+manifest JSON, verified/restored timestamps), `notification_reads`
+(unique notification+user), `notification_preferences` (unique
+user+type), `realtime_events` (persisted event log for WebSocket resume,
+pruned to `REALTIME_EVENT_RETENTION`). `staff_notifications` gains
+`entity_type/entity_id`, `target_roles` (JSON), unique `dedupe_key`,
+`priority`; `reservations` gains `reminder_sent_at`. The migration also
+seeds the new permissions (`notifications.*`, `backups.*`) into existing
+roles. Backup archives themselves live in `BACKUP_DIR`, never in the DB
+or git.

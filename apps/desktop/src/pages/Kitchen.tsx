@@ -67,7 +67,7 @@ export default function Kitchen() {
   return (
     <div>
       <PageTitle>Cuisine</PageTitle>
-      <p className="mb-4 text-sm text-stone-500 dark:text-stone-400">Actualisation automatique toutes les 5 secondes.</p>
+      <p className="mb-4 text-sm text-stone-500 dark:text-stone-400">Mise à jour en temps réel (WebSocket), avec actualisation automatique toutes les 5 secondes en secours.</p>
       <div className="grid gap-4 md:grid-cols-3">
         {COLUMNS.map((col) => (
           <KitchenColumn key={col.status} {...col} />

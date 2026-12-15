@@ -4,7 +4,7 @@ Desktop restaurant management system for a single restaurant / small chain in Mo
 Default language: **French**. Default currency: **MAD (dirham marocain)**.
 Designed for non-technical staff: fast POS, clear kitchen flow, reliable totals, audit trail.
 
-> **Status: Milestones 4+5 — cash/customers/delivery/employees + reports done (verified 2026-12-15).** Core + tables/reservations + stock/recipes/purchases + QR ordering + cash sessions/Z-report/refunds + customers/loyalty + delivery + employees/shifts/attendance + sales/tax/inventory reports with CSV/PDF export. 41 backend tests (89% coverage), 5 frontend tests — see `docs/test-report.md`.
+> **Status: Milestone 6 — backup/notifications/real-time done (verified 2026-12-15).** Core + tables/reservations + stock/recipes/purchases + QR ordering + cash sessions/Z-report/refunds + customers/loyalty + delivery + employees/shifts/attendance + sales/tax/inventory reports with CSV/PDF export + verified scheduled/manual backups with safe restore, role-targeted notifications (kitchen ready, low stock, reservation reminders) and WebSocket live updates with polling fallback. 53 backend tests (87% coverage), 10 frontend tests — see `docs/test-report.md` and `docs/backup-restore.md`.
 > Items marked *not yet* are planned for later milestones and must not be assumed to work.
 > Verification status (tests / frontend build) is updated by the maintainer after each run;
 > see `TASKS.md` and `CHANGELOG.md` for the honest checklist.
@@ -42,10 +42,7 @@ Designed for non-technical staff: fast POS, clear kitchen flow, reliable totals,
 
 **Not yet (later milestones):**
 
-- Cash register sessions (open/close, Z-report), customers / loyalty, delivery management,
-  employee management / shifts.
-- Advanced reports and BI dashboards.
-- Backup/restore, offline synchronisation, real-time updates (WebSockets).
+- Offline synchronisation (Milestone 7 design).
 - PostgreSQL in production, full Docker deployment, Windows installer (`.exe`).
 - Receipt/printer hardware integration beyond a printable receipt view.
 
@@ -156,7 +153,8 @@ restaurant-management-system/
 - `TASKS.md` — checklist per milestone/module.
 - `docs/architecture.md` — modules, API contract, order state machine, security.
 - `docs/database.md` — data model, money handling, seed separation, PostgreSQL path.
-- `docs/user-guide.md` — guide utilisateur en français (Milestone 1).
+- `docs/user-guide.md` — guide utilisateur en français.
+- `docs/backup-restore.md` — sauvegarde/restauration + exercice de restauration.
 - `CHANGELOG.md` — version history.
 
 ## Security notes

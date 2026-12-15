@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from fastapi import HTTPException
 from app.models import Order, OrderItem, Product
 from app.services import audit
+from app.services.realtime import queue_event
 
 CENT = Decimal("0.01")
 
@@ -71,4 +72,11 @@ def create_order_record(db, *, order_type, items, user_id=None, table=None,
     if table:
         table.status = "OCCUPIED"
     db.flush()
+    queue_event(db, "order.created", entity_type="order", entity_id=order.id,
+                payload={"order_number": order.order_number,
+                         "status": order.status, "source": source,
+                         "order_type": order_type,
+                         "table_id": order.table_id,
+                         "table_number": order.table_number,
+                         "total": str(total)})
     return order

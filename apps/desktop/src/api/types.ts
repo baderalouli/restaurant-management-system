@@ -170,6 +170,27 @@ export interface PublicOrderResult {
 export interface StaffNotification {
   id: number; type: string; title: string; message: string;
   order_id: number | null; is_read: boolean; created_at: string | null;
+  entity_type?: string | null; entity_id?: number | null;
+  priority?: string;
+}
+export interface NotificationPreference { type: string; enabled: boolean }
+
+/* ---- Milestone 6 : sauvegardes ---- */
+export interface BackupRecord {
+  id: number; filename: string | null; kind: string; status: string;
+  dialect: string; encrypted: boolean; size_bytes: number | null;
+  sha256: string | null; error: string | null;
+  created_at: string | null; verified_at: string | null;
+  restored_at: string | null;
+  manifest: {
+    created_at?: string; app_version?: string;
+    table_counts?: Record<string, number>;
+    alembic_revision?: string | null;
+  };
+}
+export interface BackupSettings {
+  backup_enabled: boolean; backup_interval_hours: number;
+  backup_retention_count: number; encryption_enabled: boolean;
 }
 
 /* ---- Milestone 4+5 : caisse, clients, livraison, employés, rapports ---- */

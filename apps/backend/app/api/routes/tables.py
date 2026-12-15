@@ -7,6 +7,7 @@ from app.schemas import (AreaIn, TableIn, TableUpdate, TableStatusIn, Reservatio
     ReservationUpdate, area_out, table_out, reservation_out, order_out)
 from app.core.deps import require_perm, require_any_perm
 from app.services import audit, refresh_table_status
+from app.services.realtime import queue_event
 
 router = APIRouter(prefix="/api", tags=["tables"])
 TABLE_STATUSES = {"FREE", "OCCUPIED", "RESERVED", "BILL_REQUESTED", "OUT_OF_SERVICE"}
@@ -80,6 +81,7 @@ def create_table(data: TableIn, db: Session = Depends(get_db), user=Depends(requ
         raise HTTPException(409, "Table name already exists in this area")
     t = RestaurantTable(**data.model_dump()); db.add(t); db.flush()
     audit(db, user.id, "table_created", "restaurant_table", t.id, {"name": t.name})
+    queue_event(db, "table.changed", entity_type="restaurant_table", entity_id=t.id, payload={"status": t.status, "name": t.name})
     db.commit(); db.refresh(t); return table_out(t)
 
 @router.put("/tables/{tid}")
@@ -95,6 +97,7 @@ def update_table(tid: int, data: TableUpdate, db: Session = Depends(get_db),
     _check_waiter(db, fields.get("waiter_id"))
     for k, v in fields.items(): setattr(t, k, v)
     audit(db, user.id, "table_updated", "restaurant_table", t.id, {"fields": sorted(fields)})
+    queue_event(db, "table.changed", entity_type="restaurant_table", entity_id=t.id, payload={"status": t.status, "name": t.name})
     db.commit(); db.refresh(t); return table_out(t, _active_order_id(db, t.id))
 
 @router.post("/tables/{tid}/status")
@@ -108,6 +111,7 @@ def set_table_status(tid: int, data: TableStatusIn, db: Session = Depends(get_db
         raise HTTPException(403, "Missing permission tables.manage")
     t.status = data.status
     audit(db, user.id, "table_status_changed", "restaurant_table", t.id, {"status": data.status})
+    queue_event(db, "table.changed", entity_type="restaurant_table", entity_id=t.id, payload={"status": t.status, "name": t.name})
     db.commit(); db.refresh(t); return table_out(t, _active_order_id(db, t.id))
 
 @router.delete("/tables/{tid}")
@@ -116,6 +120,7 @@ def delete_table(tid: int, db: Session = Depends(get_db), user=Depends(require_p
     if _active_order_id(db, tid): raise HTTPException(409, "Table has an active order")
     t.deleted_at = datetime.now(timezone.utc); t.status = "OUT_OF_SERVICE"
     audit(db, user.id, "table_deleted", "restaurant_table", t.id, {})
+    queue_event(db, "table.changed", entity_type="restaurant_table", entity_id=t.id, payload={"status": t.status, "deleted": True})
     db.commit(); return {"ok": True}
 
 # --- Reservations ---
@@ -153,6 +158,7 @@ def create_reservation(data: ReservationIn, db: Session = Depends(get_db),
                     notes=data.notes, created_by=user.id)
     db.add(r); db.flush()
     audit(db, user.id, "reservation_created", "reservation", r.id, {"customer": r.customer_name})
+    queue_event(db, "reservation.changed", entity_type="reservation", entity_id=r.id, payload={"status": r.status})
     db.commit(); db.refresh(r); return reservation_out(r)
 
 @router.put("/reservations/{rid}")
@@ -194,6 +200,7 @@ def reservation_transition(rid: int, data: TableStatusIn, db: Session = Depends(
         db.add(order); db.flush(); r.order_id = order.id; table.status = "OCCUPIED"
     r.status = to
     audit(db, user.id, "reservation_transition", "reservation", r.id, {"to_status": to})
+    queue_event(db, "reservation.changed", entity_type="reservation", entity_id=r.id, payload={"status": r.status, "order_id": r.order_id})
     db.commit(); db.refresh(r)
     out = reservation_out(r)
     if order: out["order"] = order_out(order)

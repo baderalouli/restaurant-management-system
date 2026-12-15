@@ -124,6 +124,7 @@ class Reservation(Base):
     order_id:Mapped[int|None]=mapped_column(ForeignKey("orders.id"),nullable=True)
     created_by:Mapped[int|None]=mapped_column(ForeignKey("users.id"),nullable=True)
     created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now)
+    reminder_sent_at:Mapped[datetime|None]=mapped_column(DateTime(timezone=True),nullable=True)
     table:Mapped[RestaurantTable|None]=relationship()
 
 # --- Milestone 3: inventory, recipes, suppliers, purchases ---
@@ -213,8 +214,19 @@ class StaffNotification(Base):
     type:Mapped[str]=mapped_column(String(40),index=True)
     title:Mapped[str]=mapped_column(String(160)); message:Mapped[str]=mapped_column(Text,default="")
     order_id:Mapped[int|None]=mapped_column(ForeignKey("orders.id"),nullable=True,index=True)
+    # Legacy global flag (pre-M6). Per-user read state lives in
+    # notification_reads; is_read is kept for backward compatibility only.
     is_read:Mapped[bool]=mapped_column(Boolean,default=False,index=True)
     created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now,index=True)
+    # --- Milestone 6 ---
+    entity_type:Mapped[str|None]=mapped_column(String(40),nullable=True)
+    entity_id:Mapped[int|None]=mapped_column(Integer,nullable=True,index=True)
+    # Roles allowed to see it (JSON list); empty/NULL = all staff with
+    # notifications.view. SUPER_ADMIN always sees everything.
+    target_roles:Mapped[list|None]=mapped_column(JSON,nullable=True)
+    # Unique guard against duplicate generation (scans, retries).
+    dedupe_key:Mapped[str|None]=mapped_column(String(160),unique=True,nullable=True,index=True)
+    priority:Mapped[str]=mapped_column(String(20),default="NORMAL")  # NORMAL HIGH
 
 # --- Milestone 4: cash, customers/loyalty, delivery, employees ---
 class CashSession(Base):
@@ -313,3 +325,47 @@ class Attendance(Base):
     clock_out:Mapped[datetime|None]=mapped_column(DateTime(timezone=True),nullable=True)
     notes:Mapped[str|None]=mapped_column(Text,nullable=True)
     employee:Mapped[Employee]=relationship()
+
+# --- Milestone 6: notifications, backup, real-time events ---
+class NotificationRead(Base):
+    """Per-user read state (one row per user who read a notification)."""
+    __tablename__="notification_reads"
+    __table_args__=(UniqueConstraint("notification_id","user_id"),)
+    id:Mapped[int]=mapped_column(primary_key=True)
+    notification_id:Mapped[int]=mapped_column(ForeignKey("staff_notifications.id"),index=True)
+    user_id:Mapped[int]=mapped_column(ForeignKey("users.id"),index=True)
+    read_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now)
+class NotificationPreference(Base):
+    """Per-user opt-out per notification type (absent row = enabled)."""
+    __tablename__="notification_preferences"
+    __table_args__=(UniqueConstraint("user_id","type"),)
+    id:Mapped[int]=mapped_column(primary_key=True)
+    user_id:Mapped[int]=mapped_column(ForeignKey("users.id"),index=True)
+    type:Mapped[str]=mapped_column(String(40),index=True)
+    enabled:Mapped[bool]=mapped_column(Boolean,default=True)
+class BackupRecord(Base):
+    """One backup attempt. SUCCESS only after integrity verification."""
+    __tablename__="backup_records"; id:Mapped[int]=mapped_column(primary_key=True)
+    filename:Mapped[str|None]=mapped_column(String(255),nullable=True)  # basename only
+    kind:Mapped[str]=mapped_column(String(20),default="MANUAL")  # MANUAL SCHEDULED SAFEGUARD
+    status:Mapped[str]=mapped_column(String(20),default="FAILED",index=True)  # SUCCESS FAILED
+    dialect:Mapped[str]=mapped_column(String(20),default="sqlite")  # sqlite postgresql
+    encrypted:Mapped[bool]=mapped_column(Boolean,default=False)
+    size_bytes:Mapped[int|None]=mapped_column(Integer,nullable=True)
+    sha256:Mapped[str|None]=mapped_column(String(80),nullable=True)
+    manifest:Mapped[dict|None]=mapped_column(JSON,nullable=True)
+    error:Mapped[str|None]=mapped_column(Text,nullable=True)
+    created_by:Mapped[int|None]=mapped_column(ForeignKey("users.id"),nullable=True)
+    created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now,index=True)
+    verified_at:Mapped[datetime|None]=mapped_column(DateTime(timezone=True),nullable=True)
+    restored_at:Mapped[datetime|None]=mapped_column(DateTime(timezone=True),nullable=True)
+    restored_by:Mapped[int|None]=mapped_column(ForeignKey("users.id"),nullable=True)
+class RealtimeEvent(Base):
+    """Persisted event log so WebSocket clients can resume after disconnect."""
+    __tablename__="realtime_events"; id:Mapped[int]=mapped_column(primary_key=True)
+    type:Mapped[str]=mapped_column(String(60),index=True)
+    entity_type:Mapped[str|None]=mapped_column(String(40),nullable=True)
+    entity_id:Mapped[int|None]=mapped_column(Integer,nullable=True,index=True)
+    payload:Mapped[dict|None]=mapped_column(JSON,nullable=True)
+    target_roles:Mapped[list|None]=mapped_column(JSON,nullable=True)
+    created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now,index=True)

@@ -101,7 +101,7 @@ zéro — c'est normal, ce ne sont pas des chiffres de démonstration.
   entrée/sortie.
 - **Rapports :** ventes par période/produit/catégorie/serveur/paiement,
   TVA, valeur du stock, exports CSV et PDF.
-- **À venir :** sauvegardes automatiques, mode hors-ligne, notifications.
+- **À venir :** mode hors-ligne.
 - **À venir :** installateur Windows et imprimantes thermiques de caisse/cuisine.
 
 ## En cas de problème
@@ -138,3 +138,19 @@ zéro — c'est normal, ce ne sont pas des chiffres de démonstration.
 - **Notifications** : chaque commande QR crée une notification (badge rouge
   dans le menu) ; la commande apparaît dans Commandes avec le badge « QR »,
   en brouillon si la confirmation du personnel est activée.
+
+## Notifications, temps réel et sauvegardes (Milestone 6)
+
+- **Notifications** : commandes QR, commandes prêtes en cuisine, stock
+  faible, rappels de réservation, sauvegardes. Chaque utilisateur voit
+  celles de son rôle, les marque lues pour lui-même, et peut désactiver
+  un type dans « Mes préférences ».
+- **Temps réel** : l'indicateur en bas du menu montre l'état de la
+  connexion. Cuisine, commandes, plan de salle et notifications se
+  mettent à jour instantanément ; si la connexion tombe, l'application
+  continue en actualisation automatique.
+- **Sauvegardes** (manager et plus) : sauvegarde automatique quotidienne
+  par défaut, création manuelle, téléchargement, vérification d'intégrité.
+  La **restauration** est réservée au propriétaire/administrateur, exige
+  de taper `RESTAURER`, et crée d'abord une copie de sécurité de la base
+  actuelle. Voir `docs/backup-restore.md`.
