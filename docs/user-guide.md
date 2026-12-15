@@ -1,0 +1,104 @@
+# Guide utilisateur — Système de gestion de restaurant
+
+Guide de la **première version (Milestone 1)** : connexion, prise de commande (POS),
+cuisine, paiement et reçu. Les fonctions marquées **« à venir »** ne sont pas encore
+disponibles dans cette version — elles arriveront dans les prochaines étapes.
+
+Langue de l'interface : français. Devise : dirham marocain (MAD / DH).
+
+## 1. Connexion
+
+1. Ouvrez l'application sur l'ordinateur du restaurant.
+2. Saisissez votre nom d'utilisateur et votre mot de passe fournis par le responsable.
+3. Cliquez sur **Se connecter**.
+
+Chaque employé a son propre compte et son rôle (caissier, serveur, cuisine, manager…).
+L'application n'affiche que les fonctions autorisées pour votre rôle : par exemple,
+un compte cuisine ne voit pas la caisse, et seul un manager peut annuler une commande.
+Ne partagez jamais votre mot de passe.
+
+> En développement uniquement, des comptes de test existent (voir le `README.md`,
+> section « Dev seed accounts — DEV ONLY »). Ils ne doivent jamais être utilisés
+> dans un vrai restaurant.
+
+## 2. Prendre une commande (POS)
+
+Rôles concernés : serveur, caissier, manager.
+
+1. Ouvrez l'écran **Commandes / POS**.
+2. Créez une nouvelle commande.
+3. Ajoutez les produits un par un (touchez/cliquez le produit, ajustez la quantité).
+   Vous pouvez ajouter une remarque sur un article, par exemple « sans oignon ».
+4. Vérifiez le total affiché : il est calculé automatiquement (articles, taxes,
+   remise éventuelle). Vous n'avez jamais à calculer le total à la main.
+5. Cliquez sur **Confirmer**, puis sur **Envoyer en cuisine**.
+
+La commande suit ensuite son parcours : confirmée → envoyée en cuisine → en
+préparation → prête → servie → terminée après paiement.
+
+**Annulation :** seul un manager (ou le propriétaire) peut annuler une commande,
+avec un motif obligatoire. Demandez à votre manager si un client annule.
+
+## 3. Écran cuisine
+
+Rôle concerné : cuisine (et manager).
+
+1. Ouvrez l'écran **Cuisine** : il liste les commandes envoyées en cuisine et celles
+   en préparation, avec le détail des articles et les remarques.
+2. Quand vous commencez un plat, passez la commande en **En préparation**.
+3. Quand tout est prêt, passez-la en **Prête** : le service sait qu'il peut servir.
+
+Mettez le statut à jour au fur et à mesure : c'est ce qui évite les plats oubliés
+et les clients qui attendent sans nouvelles.
+
+## 4. Paiement
+
+Rôles concernés : caissier, manager.
+
+1. Ouvrez la commande à encaisser (statut **Servie**).
+2. Cliquez sur **Payer** et choisissez le moyen de paiement : **espèces** ou **carte**.
+3. En espèces : saisissez le montant reçu ; l'application calcule automatiquement
+   la monnaie à rendre.
+4. Validez : la commande passe en **Terminée**.
+
+Si le montant reçu est inférieur au total, l'application refuse le paiement :
+vérifiez le montant avec le client avant de recommencer.
+
+## 5. Reçu (ticket)
+
+Après le paiement, l'écran **Reçu** affiche le détail : articles, quantités, prix,
+taxes, remise, total, moyen de paiement et monnaie rendue. Vous pouvez l'imprimer
+depuis cet écran avec l'imprimante configurée sur l'ordinateur.
+
+> L'impression directe sur imprimante thermique de caisse (ticket 80 mm, ouverture
+> du tiroir-caisse) est **à venir** dans une étape ultérieure.
+
+## 6. Tableau de bord
+
+Rôles concernés : propriétaire, manager (vue limitée pour le caissier).
+
+Le tableau de bord affiche les chiffres réels de la journée : recettes, nombre de
+commandes et répartition par statut. S'il n'y a encore aucune commande, il affiche
+zéro — c'est normal, ce ne sont pas des chiffres de démonstration.
+
+## Fonctions à venir (pas encore disponibles)
+
+- **À venir :** plan des tables et réservations.
+- **À venir :** stock, recettes (fiches techniques) et fournisseurs.
+- **À venir :** ouverture/fermeture de caisse et rapport de fin de journée (Z).
+- **À venir :** fiches clients et fidélité, gestion des livraisons et des livreurs.
+- **À venir :** gestion des employés et des horaires.
+- **À venir :** rapports détaillés et statistiques avancées.
+- **À venir :** sauvegardes automatiques, mode hors-ligne, notifications.
+- **À venir :** installateur Windows et imprimantes thermiques de caisse/cuisine.
+
+## En cas de problème
+
+- **« Accès refusé » / fonction invisible :** votre rôle ne permet pas cette action.
+  Demandez à votre manager plutôt que d'utiliser le compte d'un collègue.
+- **Total qui semble incorrect :** ne modifiez pas le prix à la main ; signalez-le au
+  manager, qui vérifiera le prix du produit dans le catalogue.
+- **Commande envoyée en cuisine par erreur :** prévenez immédiatement la cuisine et
+  le manager (annulation possible uniquement par un manager, avec motif).
+- **Application qui ne répond plus :** notez le numéro de la commande en cours avant
+  de redémarrer, puis prévenez le responsable.

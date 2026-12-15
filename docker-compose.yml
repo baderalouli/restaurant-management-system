@@ -1,0 +1,31 @@
+# Restaurant Management System — local services
+#
+# Milestone 1 honesty note: this file provides PostgreSQL 16 ONLY.
+# The backend still runs directly on the host in development
+# (see README quickstart) and uses SQLite by default.
+# A `backend` service will be added here in the Docker/PostgreSQL
+# milestone, once apps/backend has a Dockerfile. Do not add a
+# backend service pointing at a Dockerfile that does not exist yet.
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: rms-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-rms}
+      POSTGRES_USER: ${POSTGRES_USER:-rms_user}
+      # Placeholder default for local dev only — set a real value in .env.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - rms_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rms_user} -d ${POSTGRES_DB:-rms}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  rms_postgres_data:

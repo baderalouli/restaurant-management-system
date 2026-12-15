@@ -1,0 +1,51 @@
+# --- Environment / secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# --- Databases / backups (never commit data) ---
+*.db
+*.sqlite
+*.sqlite3
+backups/
+*.bak
+*.dump
+
+# --- Node / frontend ---
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.vite/
+coverage/
+
+# --- Electron packaging ---
+apps/desktop/dist/
+apps/desktop/release/
+apps/desktop/out/
+*.exe
+*.dmg
+*.AppImage
+
+# --- Logs / OS / editors ---
+*.log
+logs/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

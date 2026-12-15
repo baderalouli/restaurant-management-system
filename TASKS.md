@@ -1,0 +1,126 @@
+# Tasks — Restaurant Management System
+
+Checklist by milestone. Rule: a box is checked only after the item is implemented
+**and verified** (test run, build, or manual check recorded). Documentation tasks are
+checked when the file exists; code tasks stay unchecked until the maintainer verifies.
+
+## Milestone 1 — Core workflow
+
+### Documentation & skeleton
+
+- [x] `README.md` — project, stack, honest M1 status, quickstart, dev seed table
+- [x] `DEVELOPMENT_PLAN.md` — milestones, decisions, risks, definition of done
+- [x] `TASKS.md` — this checklist
+- [x] `CHANGELOG.md` — 0.1.0 / Unreleased entry
+- [x] `docs/architecture.md` — modules, API contract, state machine, security
+- [x] `docs/database.md` — M1 tables, Decimal money, seed separation, PostgreSQL path
+- [x] `docs/user-guide.md` — guide utilisateur français (M1)
+- [x] `.gitignore`, `.env.example`, `docker-compose.yml` (PostgreSQL only)
+- [x] Backend skeleton `apps/backend` (FastAPI app factory, config, DB session)
+- [x] Desktop skeleton `apps/desktop` (Electron + React + TS + Vite + Tailwind)
+
+### Auth & RBAC
+
+- [x] User model + Argon2id password hashing (no plain text anywhere)
+- [x] Login endpoint issuing JWT; current-user endpoint
+- [x] 8 roles: `SUPER_ADMIN`, `OWNER`, `MANAGER`, `CASHIER`, `WAITER`, `KITCHEN`,
+      `INVENTORY_MANAGER`, `DELIVERY_DRIVER`
+- [x] Backend RBAC dependency applied to every protected endpoint (default deny)
+- [x] Negative tests: wrong role → 403, no token → 401
+
+### Products
+
+- [x] Product CRUD (name, price MAD as `Decimal`, category, active flag)
+- [x] Soft delete (`deleted_at`); deleted products excluded from POS lists
+- [x] Role rules: create/update/delete restricted (manager and above)
+
+### Orders & kitchen
+
+- [x] Order + order items models; line totals and order totals server-side `Decimal`
+- [x] Tax and discount handling with one documented rounding policy
+- [x] State machine `DRAFT → CONFIRMED → SENT_TO_KITCHEN → PREPARING → READY →
+      SERVED → COMPLETED`, `CANCELLED` from allowed states only
+- [x] Invalid transition rejected (tested); cancellation requires reason + role
+- [x] Kitchen queue view (sent/preparing) with advance actions
+
+### Payment & receipt
+
+- [x] Payment model (cash/card/mixed, partial + split payments, overpayment rejected)
+- [x] Payment status tracked (UNPAID/PARTIAL/PAID); SERVED→COMPLETED stays explicit
+- [x] Receipt endpoint/view: items, totals, tax, payments, timestamp
+- [x] Receipt printable from the desktop app
+
+### Dashboard & audit
+
+- [x] Dashboard endpoint with real aggregates (today's revenue, order counts by status)
+- [x] Dashboard UI bound to API data only (honest empty states)
+- [x] Audit log model + writes on login, transitions, payment, cancellation
+- [x] Audit read endpoint restricted to `SUPER_ADMIN`/`OWNER`/`MANAGER`
+
+### Seed, tests, verification
+
+- [x] `python -m app.seed` idempotent, DEV ONLY accounts (5 seeded users; 8 roles defined) + sample products
+- [x] Seed kept separate from schema/migrations; never auto-runs in production
+- [x] pytest: auth, RBAC, products, order totals, transitions, payment, dashboard, audit
+- [x] `pytest` run recorded (pass count) in this file / changelog
+- [x] Frontend `npm run build` verified and recorded
+- [ ] README quickstart followed from scratch on a clean checkout (pending first push/clone)
+
+
+> Verification 2026-12-15: `pytest tests/backend -q` → **12 passed**; `npm run build` (apps/desktop) → **passed** (102 modules). Seed run twice idempotent; `/api/health` OK.
+## Later milestones — backlog by module
+
+Grouped from the full specification (sections 5–26). Nothing here is started until its
+milestone begins; see `DEVELOPMENT_PLAN.md` for sequencing.
+
+### Milestone 2 — Tables & reservations (§ tables, reservations)
+
+- [ ] Dining areas and tables; table status lifecycle
+- [ ] Assign/transfer order to table; merge and split bills
+- [ ] Reservations CRUD, overlap/double-booking protection, seat → open order
+- [ ] Waiter assignment per table/order
+
+### Milestone 3 — Inventory, recipes, suppliers (§ inventory, recipes, suppliers)
+
+- [ ] Ingredients/stock items, units of measure, minimum stock levels
+- [ ] Stock movements ledger (in/out/adjustment/waste) with reasons
+- [ ] Recipes / bill of materials per product; theoretical vs actual consumption
+- [ ] Automatic deduction on order completion; insufficient-stock policy
+- [ ] Low-stock alerts; suppliers; purchase orders; goods receipt with cost
+
+### Milestone 4 — Cash, customers, delivery, employees
+
+- [ ] Cash sessions: open float, close count, variance, Z-report (§ cash)
+- [ ] Customers: profiles, order history, loyalty points (§ customers)
+- [ ] Delivery: zones/fees, driver assignment, delivery status flow (§ delivery)
+- [ ] Employees: profiles, role management UI, shifts/attendance (§ employees)
+
+### Milestone 5 — Reports & BI (§ reports, BI)
+
+- [ ] Sales reports by period/product/category/waiter/payment method
+- [ ] Tax report; inventory valuation and consumption reports
+- [ ] CSV/PDF export; dashboard charts; scheduled report e-mail (optional)
+
+### Milestone 6 — Backup, notifications, real-time (§ backup, notifications)
+
+- [ ] Manual + scheduled backup; restore drill documented
+- [ ] Notifications: kitchen ready, low stock, reservation reminders
+- [ ] WebSockets live updates for kitchen/POS with polling fallback
+
+### Milestone 7 — PostgreSQL, Docker, offline (§ deployment, offline)
+
+- [ ] Alembic migrations; SQLite → PostgreSQL data migration + reconciliation
+- [ ] Backend `Dockerfile`; full `docker-compose` (backend + PostgreSQL)
+- [ ] Offline POS queue, idempotent sync, conflict handling UI
+
+### Milestone 8 — Installer & hardware (§ desktop packaging, printing)
+
+- [ ] Windows installer for Electron; auto-update strategy; code signing decision
+- [ ] Thermal receipt + kitchen printer (ESC/POS), cash drawer
+- [ ] First-run setup wizard; production hardening; training documentation
+
+### Cross-cutting (every milestone)
+
+- [ ] RBAC + audit on every new endpoint; negative tests
+- [ ] French UI strings; MAD formatting; `Africa/Casablanca` display timezone
+- [ ] Update README status, this checklist and CHANGELOG in the same change

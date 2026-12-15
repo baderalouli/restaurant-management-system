@@ -1,0 +1,172 @@
+# Restaurant Management System (RMS)
+
+Desktop restaurant management system for a single restaurant / small chain in Morocco.
+Default language: **French**. Default currency: **MAD (dirham marocain)**.
+Designed for non-technical staff: fast POS, clear kitchen flow, reliable totals, audit trail.
+
+> **Status: Milestone 1 — in progress.** This README describes the Milestone 1 scope.
+> Items marked *not yet* are planned for later milestones and must not be assumed to work.
+> Verification status (tests / frontend build) is updated by the maintainer after each run;
+> see `TASKS.md` and `CHANGELOG.md` for the honest checklist.
+
+## Stack
+
+| Layer | Technology |
+|---|---|
+| Desktop / frontend | Electron + React + TypeScript + Vite + Tailwind CSS |
+| Backend API | FastAPI (Python) + SQLAlchemy |
+| Database (dev) | SQLite |
+| Database (production target) | PostgreSQL 16 (see `docker-compose.yml`, `docs/database.md`) |
+| Auth | Argon2id password hashing, JWT sessions, RBAC enforced on the backend |
+| Money | `Decimal` everywhere — never binary floats for totals |
+| Tests | pytest (backend), frontend production build (`npm run build`) |
+| Packaging (later) | Docker for backend/PostgreSQL, Windows installer for Electron |
+
+## Milestone 1 — what it covers
+
+**In scope (Milestone 1):**
+
+- Project skeleton: `apps/backend` (FastAPI) + `apps/desktop` (Electron/React).
+- Authentication with Argon2id + role-based access control (RBAC), 8 roles:
+  `SUPER_ADMIN`, `OWNER`, `MANAGER`, `CASHIER`, `WAITER`, `KITCHEN`,
+  `INVENTORY_MANAGER`, `DELIVERY_DRIVER`.
+- Core workflow: **Products → Orders → Kitchen → Payment → Receipt**.
+- Order state machine:
+  `DRAFT → CONFIRMED → SENT_TO_KITCHEN → PREPARING → READY → SERVED → COMPLETED`,
+  plus `CANCELLED` (see `docs/architecture.md`).
+- Order totals computed server-side with `Decimal` (subtotal, tax, discount, total).
+- SQLite for development; seed data kept separate from migrations/schema code.
+- Basic dashboard fed by real API data (no hard-coded demo figures in production views).
+- Audit log for sensitive actions (login, order transitions, payments, cancellations).
+- Backend tests with pytest; frontend build verified.
+
+**Not yet (later milestones):**
+
+- Tables / floor plan and reservations.
+- Inventory, recipes / bill of materials, suppliers and purchase orders.
+- Cash register sessions (open/close, Z-report), customers / loyalty, delivery management,
+  employee management / shifts.
+- Advanced reports and BI dashboards.
+- Backup/restore, offline synchronisation, real-time updates (WebSockets).
+- PostgreSQL in production, full Docker deployment, Windows installer (`.exe`).
+- Receipt/printer hardware integration beyond a printable receipt view.
+
+See `DEVELOPMENT_PLAN.md` for the milestone roadmap and `TASKS.md` for the checklist.
+
+## Quickstart (development)
+
+Prerequisites: Python 3.11+, Node.js 20+, npm.
+
+### Backend
+
+```bash
+cd apps/backend
+python -m venv .venv
+# Windows (CMD):  .venv\Scripts\activate
+# Linux/macOS:    source .venv/bin/activate
+pip install -r requirements.txt
+python -m app.seed          # creates dev users + sample products (DEV ONLY)
+uvicorn app.main:app --reload --port 8000
+```
+
+API base URL: `http://localhost:8000` — interactive docs at `http://localhost:8000/docs`
+(if enabled in the backend configuration).
+
+### Frontend / desktop
+
+```bash
+cd apps/desktop
+npm install
+npm run dev
+```
+
+The frontend reads the API URL from `VITE_API_URL` (see `.env.example`).
+
+### Tests
+
+```bash
+cd apps/backend
+pytest
+```
+
+Frontend build check:
+
+```bash
+cd apps/desktop
+npm run build
+```
+
+### PostgreSQL (optional, later milestone)
+
+`docker-compose.yml` currently provides **PostgreSQL 16 only**. The backend service is
+added in the Docker/PostgreSQL milestone once a backend `Dockerfile` exists:
+
+```bash
+docker compose up -d postgres
+```
+
+## Dev seed accounts — DEV ONLY
+
+Created by `python -m app.seed` for local development only.
+**Never use these in production. Change/remove them before any real deployment.**
+
+| Role | Username (dev) | Password (dev) |
+|---|---|---|
+| `SUPER_ADMIN` | `admin` | `Admin123!` |
+| `MANAGER` | `manager` | `Manager123!` |
+| `CASHIER` | `cashier` | `Cashier123!` |
+| `WAITER` | `waiter` | `Waiter123!` |
+| `KITCHEN` | `kitchen` | `Kitchen123!` |
+
+The seed creates all 8 roles with their permissions, but dev user accounts only for
+the 5 roles above; `OWNER`, `INVENTORY_MANAGER` and `DELIVERY_DRIVER` have no seeded
+login yet. The seed script (`apps/backend/app/seed.py`) is the source of truth — if it
+changes, this table must be updated in the same commit.
+
+## Project structure
+
+```text
+restaurant-management-system/
+├── README.md
+├── DEVELOPMENT_PLAN.md
+├── TASKS.md
+├── CHANGELOG.md
+├── .env.example
+├── .gitignore
+├── docker-compose.yml        # PostgreSQL 16 only for now
+├── docs/
+│   ├── architecture.md
+│   ├── database.md
+│   └── user-guide.md         # guide utilisateur (français)
+└── apps/
+    ├── backend/              # FastAPI + SQLAlchemy (see apps/backend)
+    │   ├── app/
+    │   │   ├── main.py
+    │   │   ├── seed.py       # dev seed, separated from schema/migrations
+    │   │   └── ...           # auth, products, orders, payments, audit, dashboard
+    │   ├── tests/            # pytest
+    │   └── requirements.txt
+    └── desktop/              # Electron + React + TypeScript + Vite + Tailwind
+        ├── src/
+        └── package.json
+```
+
+## Documentation
+
+- `DEVELOPMENT_PLAN.md` — milestones, architecture decisions, risks, definition of done.
+- `TASKS.md` — checklist per milestone/module.
+- `docs/architecture.md` — modules, API contract, order state machine, security.
+- `docs/database.md` — data model, money handling, seed separation, PostgreSQL path.
+- `docs/user-guide.md` — guide utilisateur en français (Milestone 1).
+- `CHANGELOG.md` — version history.
+
+## Security notes
+
+- Passwords are hashed with **Argon2id**; plain-text passwords are never stored or logged.
+- RBAC is enforced **on the backend** for every endpoint; hiding a button in the UI is
+  never the security control.
+- Electron runs with `contextIsolation` enabled and Node integration disabled in the
+  renderer (see `docs/architecture.md`).
+- Copy `.env.example` to `.env` and set a real `SECRET_KEY` (JWT signing secret)
+  before any non-local use.
+  Never commit `.env`.
