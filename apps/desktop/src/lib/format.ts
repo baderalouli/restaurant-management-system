@@ -1,4 +1,4 @@
-import type { OrderStatus, OrderType, PaymentMethod } from '../api/types';
+import type { OrderStatus, OrderType, PaymentMethod, TableStatus, ReservationStatus } from '../api/types';
 
 const mad = new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD' });
 
@@ -73,3 +73,12 @@ export const PAYMENT_STATUS_LABELS: Record<string, string> = {
 export function paymentStatusLabel(status: string): string {
   return PAYMENT_STATUS_LABELS[status] ?? status;
 }
+
+export const TABLE_STATUS_LABELS: Record<TableStatus, string> = {
+  FREE: 'Libre', OCCUPIED: 'Occupée', RESERVED: 'Réservée',
+  BILL_REQUESTED: 'Addition demandée', OUT_OF_SERVICE: 'Hors service',
+};
+export const RESERVATION_STATUS_LABELS: Record<ReservationStatus, string> = {
+  PENDING: 'En attente', CONFIRMED: 'Confirmée', SEATED: 'Installée',
+  CANCELLED: 'Annulée', NO_SHOW: 'Absent (no-show)',
+};

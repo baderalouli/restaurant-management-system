@@ -49,6 +49,8 @@ class Order(Base):
     subtotal:Mapped[Decimal]=mapped_column(Numeric(12,2)); tax_total:Mapped[Decimal]=mapped_column(Numeric(12,2))
     discount_total:Mapped[Decimal]=mapped_column(Numeric(12,2)); total:Mapped[Decimal]=mapped_column(Numeric(12,2))
     created_by:Mapped[int|None]=mapped_column(ForeignKey("users.id"),nullable=True)
+    table_id:Mapped[int|None]=mapped_column(ForeignKey("restaurant_tables.id"),nullable=True,index=True)
+    waiter_id:Mapped[int|None]=mapped_column(ForeignKey("users.id"),nullable=True)
     cancel_reason:Mapped[str|None]=mapped_column(Text,nullable=True)
     created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now)
     updated_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now,onupdate=now)
@@ -86,3 +88,32 @@ class RevokedToken(Base):
     __tablename__="revoked_tokens"; id:Mapped[int]=mapped_column(primary_key=True)
     jti:Mapped[str]=mapped_column(String(80),unique=True,index=True); expires_at:Mapped[datetime|None]=mapped_column(DateTime(timezone=True),nullable=True)
     created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now)
+
+class DiningArea(Base):
+    __tablename__="dining_areas"; id:Mapped[int]=mapped_column(primary_key=True)
+    name:Mapped[str]=mapped_column(String(120),unique=True)
+    is_active:Mapped[bool]=mapped_column(Boolean,default=True)
+    sort_order:Mapped[int]=mapped_column(Integer,default=0)
+class RestaurantTable(Base):
+    __tablename__="restaurant_tables"; id:Mapped[int]=mapped_column(primary_key=True)
+    area_id:Mapped[int]=mapped_column(ForeignKey("dining_areas.id"),index=True)
+    name:Mapped[str]=mapped_column(String(40))
+    capacity:Mapped[int]=mapped_column(Integer,default=2)
+    status:Mapped[str]=mapped_column(String(30),default="FREE")  # FREE OCCUPIED RESERVED BILL_REQUESTED OUT_OF_SERVICE
+    waiter_id:Mapped[int|None]=mapped_column(ForeignKey("users.id"),nullable=True)
+    pos_x:Mapped[int]=mapped_column(Integer,default=0); pos_y:Mapped[int]=mapped_column(Integer,default=0)
+    deleted_at:Mapped[datetime|None]=mapped_column(DateTime(timezone=True),nullable=True)
+    area:Mapped[DiningArea]=relationship()
+class Reservation(Base):
+    __tablename__="reservations"; id:Mapped[int]=mapped_column(primary_key=True)
+    table_id:Mapped[int|None]=mapped_column(ForeignKey("restaurant_tables.id"),nullable=True,index=True)
+    customer_name:Mapped[str]=mapped_column(String(120)); phone:Mapped[str|None]=mapped_column(String(30),nullable=True)
+    party_size:Mapped[int]=mapped_column(Integer)
+    starts_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),index=True)
+    ends_at:Mapped[datetime]=mapped_column(DateTime(timezone=True))
+    status:Mapped[str]=mapped_column(String(20),default="PENDING")  # PENDING CONFIRMED SEATED CANCELLED NO_SHOW
+    notes:Mapped[str|None]=mapped_column(Text,nullable=True)
+    order_id:Mapped[int|None]=mapped_column(ForeignKey("orders.id"),nullable=True)
+    created_by:Mapped[int|None]=mapped_column(ForeignKey("users.id"),nullable=True)
+    created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now)
+    table:Mapped[RestaurantTable|None]=relationship()

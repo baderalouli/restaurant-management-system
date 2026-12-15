@@ -2,16 +2,16 @@
 from decimal import Decimal
 from app.database.base import Base
 from app.database.session import engine, SessionLocal
-from app.models import Role, Permission, User, Category, Product
+from app.models import Role, Permission, User, Category, Product, DiningArea, RestaurantTable
 from app.core.security import hash_password
 
-ALL=["products.view","products.manage","orders.view","orders.create","orders.manage","orders.cancel","orders.discount","kitchen.view","kitchen.update","payments.create","dashboard.view","audit.view","users.manage"]
+ALL=["products.view","products.manage","orders.view","orders.create","orders.manage","orders.cancel","orders.discount","kitchen.view","kitchen.update","payments.create","dashboard.view","audit.view","users.manage","tables.view","tables.manage","tables.assign","reservations.view","reservations.manage"]
 ROLE_PERMS={
  "SUPER_ADMIN":ALL,"OWNER":ALL,
  "MANAGER":[p for p in ALL if p!="users.manage"],
- "CASHIER":["products.view","orders.view","orders.create","orders.manage","payments.create","dashboard.view"],
- "WAITER":["products.view","orders.view","orders.create","orders.manage","kitchen.view"],
- "KITCHEN":["products.view","orders.view","kitchen.view","kitchen.update"],
+ "CASHIER":["products.view","orders.view","orders.create","orders.manage","payments.create","dashboard.view","tables.view","tables.assign","reservations.view","reservations.manage"],
+ "WAITER":["products.view","orders.view","orders.create","orders.manage","kitchen.view","tables.view","tables.assign","reservations.view","reservations.manage"],
+ "KITCHEN":["products.view","orders.view","kitchen.view","kitchen.update","tables.view"],
  "INVENTORY_MANAGER":["products.view","products.manage","dashboard.view"],
  "DELIVERY_DRIVER":["orders.view","orders.manage"],
 }
@@ -41,6 +41,15 @@ def seed(db=None):
         for name,cat,price in PRODUCTS:
             if not db.query(Product).filter_by(name=name).first():
                 db.add(Product(name=name,category_id=cats[cat].id,price=Decimal(price),tax_rate=Decimal("10"),is_available=True))
+        areas={}
+        for i,name in enumerate(["Salle principale","Terrasse"]):
+            a=db.query(DiningArea).filter_by(name=name).first() or DiningArea(name=name,sort_order=i)
+            db.add(a); db.flush(); areas[name]=a
+        for area_name,tname,cap,x,y in [("Salle principale","T1",2,0,0),("Salle principale","T2",4,1,0),
+                ("Salle principale","T3",4,2,0),("Salle principale","T4",6,3,0),
+                ("Terrasse","T5",2,0,0),("Terrasse","T6",4,1,0)]:
+            if not db.query(RestaurantTable).filter_by(area_id=areas[area_name].id,name=tname).first():
+                db.add(RestaurantTable(area_id=areas[area_name].id,name=tname,capacity=cap,pos_x=x,pos_y=y))
         db.commit(); print("Seed complete (dev-only users created/verified).")
     finally:
         if own: db.close()

@@ -73,12 +73,20 @@ checked when the file exists; code tasks stay unchecked until the maintainer ver
 Grouped from the full specification (sections 5–26). Nothing here is started until its
 milestone begins; see `DEVELOPMENT_PLAN.md` for sequencing.
 
-### Milestone 2 — Tables & reservations (§ tables, reservations)
+### Milestone 2 — Tables & reservations (§ tables, reservations) ✅ verified 2026-12-15
 
-- [ ] Dining areas and tables; table status lifecycle
-- [ ] Assign/transfer order to table; merge and split bills
-- [ ] Reservations CRUD, overlap/double-booking protection, seat → open order
-- [ ] Waiter assignment per table/order
+- [x] Dining areas and tables; table status lifecycle
+      (FREE/OCCUPIED/RESERVED/BILL_REQUESTED/OUT_OF_SERVICE, auto-occupy/free from orders)
+- [x] Assign/transfer order to table; merge and split bills
+      (totals recomputed server-side; paid orders cannot merge/split)
+- [x] Reservations CRUD, overlap/double-booking protection, seat → open order
+      (capacity check, PENDING→CONFIRMED→SEATED/CANCELLED/NO_SHOW)
+- [x] Waiter assignment per table/order (`tables.assign` / `tables.manage` / `reservations.*` RBAC + audit)
+- [x] Alembic migration `0002_tables_reservations`; French floor-plan + reservations UI
+
+> Verification 2026-12-15: `pytest tests/backend -q` → **18 passed** (12 M1 + 6 M2);
+> `npm run build` → **passed** (104 modules); `alembic upgrade head` on a fresh
+> SQLite DB → `0002_tables_reservations (head)` with all tables present.
 
 ### Milestone 3 — Inventory, recipes, suppliers (§ inventory, recipes, suppliers)
 

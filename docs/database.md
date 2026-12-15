@@ -144,3 +144,11 @@ Hard deletes are reserved for development data cleanup.
 - Indexes on `orders(status, created_at)`, `order_items(order_id)`,
   `payments(order_id)`, `audit_logs(created_at)`, `products(category_id)`.
 - No secrets, passwords or tokens in any table except Argon2id password hashes.
+
+## Milestone 2 tables (migration `0002_tables_reservations`)
+
+`dining_areas`, `restaurant_tables` (status lifecycle, `waiter_id`, floor-plan
+`pos_x/pos_y`, soft delete), `reservations` (table, party size, time range,
+status, linked `order_id`); `orders` gains nullable `table_id` and `waiter_id`
+FKs. Overlap protection for reservations is enforced in the service layer
+(active statuses PENDING/CONFIRMED/SEATED) and covered by tests.

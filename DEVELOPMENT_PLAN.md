@@ -86,6 +86,10 @@ Definition of done: table map reflects live order state; a reservation can be cr
 confirmed, seated (creates/opens an order) and cancelled; double-booking a table for
 overlapping reservations is rejected (tested); RBAC + audit cover the new endpoints.
 
+**Status: ✅ DONE 2026-12-15** — 18 pytest passed (6 new M2 tests), frontend build
+passed (104 modules), Alembic `0002_tables_reservations` verified on fresh SQLite.
+Next: Milestone 3 (inventory, recipes, suppliers).
+
 ### Milestone 3 — Inventory, recipes, suppliers
 
 Scope: ingredients/stock items, units, stock movements, recipes (bill of materials per

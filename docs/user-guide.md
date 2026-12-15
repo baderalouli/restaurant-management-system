@@ -83,7 +83,12 @@ zéro — c'est normal, ce ne sont pas des chiffres de démonstration.
 
 ## Fonctions à venir (pas encore disponibles)
 
-- **À venir :** plan des tables et réservations.
+- **Plan de salle :** zones et tables avec statuts (libre/occupée/réservée/
+  addition demandée), assignation du serveur ; une commande sur place occupe la
+  table et la libère à la fin.
+- **Réservations :** création avec contrôle des chevauchements et de la capacité,
+  confirmation, installation du client (ouvre une commande sur la table),
+  annulation / absent.
 - **À venir :** stock, recettes (fiches techniques) et fournisseurs.
 - **À venir :** ouverture/fermeture de caisse et rapport de fin de journée (Z).
 - **À venir :** fiches clients et fidélité, gestion des livraisons et des livreurs.

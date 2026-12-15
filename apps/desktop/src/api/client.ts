@@ -1,6 +1,7 @@
 import type {
   AuditEntry, Category, CreateOrderPayload, DashboardSummary, LoginResponse,
   Order, OrderStatus, PaymentMethod, Product, Receipt, User,
+  DiningArea, RestaurantTable, TableStatus, Reservation, StaffMember,
 } from './types';
 
 export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, '');
@@ -99,6 +100,25 @@ export const api = {
   addPayment: (id: number, method: PaymentMethod, amount: number) =>
     request<Order>(`/api/orders/${id}/payments`, { method: 'POST', body: JSON.stringify({ method, amount }) }),
   receipt: (id: number) => request<Receipt>(`/api/orders/${id}/receipt`),
+
+  staff: () => request<StaffMember[]>('/api/staff'),
+  areas: () => request<DiningArea[]>('/api/areas'),
+  createArea: (name: string) =>
+    request<DiningArea>('/api/areas', { method: 'POST', body: JSON.stringify({ name }) }),
+  deleteArea: (id: number) => request<{ ok: boolean }>(`/api/areas/${id}`, { method: 'DELETE' }),
+  tables: () => request<RestaurantTable[]>('/api/tables'),
+  createTable: (payload: { area_id: number; name: string; capacity: number; waiter_id?: number }) =>
+    request<RestaurantTable>('/api/tables', { method: 'POST', body: JSON.stringify(payload) }),
+  updateTable: (id: number, payload: Partial<RestaurantTable>) =>
+    request<RestaurantTable>(`/api/tables/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  setTableStatus: (id: number, status: TableStatus) =>
+    request<RestaurantTable>(`/api/tables/${id}/status`, { method: 'POST', body: JSON.stringify({ status }) }),
+  deleteTable: (id: number) => request<{ ok: boolean }>(`/api/tables/${id}`, { method: 'DELETE' }),
+  reservations: () => request<Reservation[]>('/api/reservations'),
+  createReservation: (payload: Record<string, unknown>) =>
+    request<Reservation>('/api/reservations', { method: 'POST', body: JSON.stringify(payload) }),
+  reservationTransition: (id: number, status: string) =>
+    request<Reservation>(`/api/reservations/${id}/transition`, { method: 'POST', body: JSON.stringify({ status }) }),
 
   dashboard: () => request<DashboardSummary>('/api/dashboard/summary'),
   audit: () => request<AuditEntry[]>('/api/audit'),

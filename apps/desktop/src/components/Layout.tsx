@@ -30,6 +30,8 @@ const NAV: NavItem[] = [
   { to: '/commandes', label: 'Commandes' },
   { to: '/cuisine', label: 'Cuisine' },
   { to: '/produits', label: 'Produits' },
+  { to: '/tables', label: 'Plan de salle', permission: 'tables.view' },
+  { to: '/reservations', label: 'Réservations', permission: 'reservations.view' },
   { to: '/audit', label: 'Audit', permission: 'audit.view' },
   { to: '/parametres', label: 'Paramètres / Compte' },
 ];

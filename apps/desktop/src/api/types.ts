@@ -50,6 +50,8 @@ export interface Order {
   status: OrderStatus;
   order_type: OrderType;
   table_number?: string | null;
+  table_id?: number | null;
+  waiter_id?: number | null;
   customer_name?: string | null;
   subtotal: string | number;
   tax_total: string | number;
@@ -64,6 +66,8 @@ export interface Order {
 export interface CreateOrderPayload {
   order_type: OrderType;
   table_number?: string;
+  table_id?: number;
+  waiter_id?: number;
   customer_name?: string;
   discount_percent?: number;
   items: { product_id: number; quantity: number; note?: string }[];
@@ -85,3 +89,19 @@ export interface AuditEntry {
   id: number;
   [key: string]: unknown;
 }
+
+export type TableStatus = 'FREE' | 'OCCUPIED' | 'RESERVED' | 'BILL_REQUESTED' | 'OUT_OF_SERVICE';
+export interface DiningArea { id: number; name: string; is_active: boolean; sort_order: number }
+export interface RestaurantTable {
+  id: number; area_id: number; area_name: string | null; name: string; capacity: number;
+  status: TableStatus; waiter_id: number | null; pos_x: number; pos_y: number;
+  active_order_id: number | null;
+}
+export type ReservationStatus = 'PENDING' | 'CONFIRMED' | 'SEATED' | 'CANCELLED' | 'NO_SHOW';
+export interface Reservation {
+  id: number; table_id: number | null; table_name: string | null; customer_name: string;
+  phone: string | null; party_size: number; starts_at: string; ends_at: string;
+  status: ReservationStatus; notes: string | null; order_id: number | null;
+  order?: Order;
+}
+export interface StaffMember { id: number; full_name: string; roles: string[] }

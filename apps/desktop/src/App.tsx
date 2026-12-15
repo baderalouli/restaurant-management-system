@@ -9,6 +9,8 @@ import Pos from './pages/Pos';
 import Orders from './pages/Orders';
 import Kitchen from './pages/Kitchen';
 import Products from './pages/Products';
+import Tables from './pages/Tables';
+import Reservations from './pages/Reservations';
 import Settings from './pages/Settings';
 import Audit from './pages/Audit';
 
@@ -47,6 +49,8 @@ export default function App() {
             <Route path="commandes" element={<Orders />} />
             <Route path="cuisine" element={<Kitchen />} />
             <Route path="produits" element={<Products />} />
+            <Route path="tables" element={<RequirePermission permission="tables.view"><Tables /></RequirePermission>} />
+            <Route path="reservations" element={<RequirePermission permission="reservations.view"><Reservations /></RequirePermission>} />
             <Route
               path="audit"
               element={

@@ -6,6 +6,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow
 
 ## [Unreleased]
 
+### Added — Milestone 2 tables & reservations (verified 2026-12-15)
+
+- Dining areas + restaurant tables with status lifecycle
+  (FREE/OCCUPIED/RESERVED/BILL_REQUESTED/OUT_OF_SERVICE); creating a dine-in order
+  occupies its table, completing/cancelling frees it; freeing a table with an
+  active order is rejected.
+- Orders gain `table_id`/`waiter_id`; transfer-table, merge orders and split bill
+  endpoints with server-side `Decimal` total recomputation (paid orders protected).
+- Reservations with overlap/double-booking protection (409), capacity check (422),
+  PENDING→CONFIRMED→SEATED flow; seating opens a DRAFT order on the table, and
+  items can be added to DRAFT/CONFIRMED orders.
+- New permissions `tables.view/manage/assign`, `reservations.view/manage`, wired
+  into seed roles; audit entries for every new action.
+- Alembic migration `0002_tables_reservations`; French floor-plan (« Plan de
+  salle ») and « Réservations » screens in the desktop app.
+
+> Verified 2026-12-15: backend `pytest tests/backend -q` → 18 passed; frontend
+> `npm run build` → passed (104 modules); `alembic upgrade head` on fresh SQLite
+> → 0002 head.
+
 ### Added
 
 - Milestone 1 documentation: `README.md`, `DEVELOPMENT_PLAN.md`, `TASKS.md`,

@@ -4,7 +4,7 @@ Desktop restaurant management system for a single restaurant / small chain in Mo
 Default language: **French**. Default currency: **MAD (dirham marocain)**.
 Designed for non-technical staff: fast POS, clear kitchen flow, reliable totals, audit trail.
 
-> **Status: Milestone 1 — in progress.** This README describes the Milestone 1 scope.
+> **Status: Milestone 2 — tables & reservations done (verified 2026-12-15).** Milestone 1 core + Milestone 2 floor plan/reservations.
 > Items marked *not yet* are planned for later milestones and must not be assumed to work.
 > Verification status (tests / frontend build) is updated by the maintainer after each run;
 > see `TASKS.md` and `CHANGELOG.md` for the honest checklist.
@@ -42,7 +42,6 @@ Designed for non-technical staff: fast POS, clear kitchen flow, reliable totals,
 
 **Not yet (later milestones):**
 
-- Tables / floor plan and reservations.
 - Inventory, recipes / bill of materials, suppliers and purchase orders.
 - Cash register sessions (open/close, Z-report), customers / loyalty, delivery management,
   employee management / shifts.
