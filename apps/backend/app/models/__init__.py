@@ -38,6 +38,7 @@ class Product(Base):
     category_id:Mapped[int]=mapped_column(ForeignKey("categories.id"))
     price:Mapped[Decimal]=mapped_column(Numeric(12,2)); tax_rate:Mapped[Decimal]=mapped_column(Numeric(5,2),default=Decimal("10"))
     is_available:Mapped[bool]=mapped_column(Boolean,default=True); deleted_at:Mapped[datetime|None]=mapped_column(DateTime(timezone=True),nullable=True)
+    barcode:Mapped[str|None]=mapped_column(String(64),unique=True,nullable=True,index=True)
     category:Mapped[Category]=relationship()
 class Order(Base):
     __tablename__="orders"; id:Mapped[int]=mapped_column(primary_key=True)
@@ -369,3 +370,17 @@ class RealtimeEvent(Base):
     payload:Mapped[dict|None]=mapped_column(JSON,nullable=True)
     target_roles:Mapped[list|None]=mapped_column(JSON,nullable=True)
     created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now,index=True)
+
+# --- Milestone 8: hardware print jobs ---
+class PrintJob(Base):
+    """One print/drawer attempt. SIMULATED is never reported as SENT."""
+    __tablename__="print_jobs"; id:Mapped[int]=mapped_column(primary_key=True)
+    kind:Mapped[str]=mapped_column(String(20),index=True)  # RECEIPT KITCHEN TEST CASH_DRAWER
+    target:Mapped[str]=mapped_column(String(20),default="receipt")  # receipt kitchen
+    status:Mapped[str]=mapped_column(String(20),default="SIMULATED",index=True)  # SIMULATED SENT FAILED
+    order_id:Mapped[int|None]=mapped_column(ForeignKey("orders.id"),nullable=True,index=True)
+    payload_text:Mapped[str]=mapped_column(Text,default="")
+    error:Mapped[str|None]=mapped_column(Text,nullable=True)
+    created_by:Mapped[int|None]=mapped_column(ForeignKey("users.id"),nullable=True)
+    created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now,index=True)
+    sent_at:Mapped[datetime|None]=mapped_column(DateTime(timezone=True),nullable=True)

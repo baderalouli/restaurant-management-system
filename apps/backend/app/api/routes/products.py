@@ -20,10 +20,17 @@ def list_products(search:str|None=None,category_id:int|None=None,db:Session=Depe
     if search: q=q.filter(Product.name.ilike(f"%{search}%"))
     if category_id: q=q.filter(Product.category_id==category_id)
     return [product_out(p) for p in q.order_by(Product.id).all()]
+def _check_barcode_free(db,barcode,exclude_id=None):
+    if not barcode: return
+    q=db.query(Product).filter(Product.barcode==barcode)
+    if exclude_id is not None: q=q.filter(Product.id!=exclude_id)
+    if q.first(): raise HTTPException(409,"Barcode already used by another product")
 @router.post("/products",status_code=201)
 def create_product(data:ProductIn,db:Session=Depends(get_db),user=Depends(require_perm("products.manage"))):
     if not db.get(Category,data.category_id): raise HTTPException(422,"Invalid category_id")
-    p=Product(**data.model_dump()); db.add(p); db.flush(); audit(db,user.id,"product_created","product",p.id,{"name":p.name}); db.commit(); db.refresh(p); return product_out(p)
+    payload=data.model_dump(); payload["barcode"]=(payload.get("barcode") or "").strip() or None
+    _check_barcode_free(db,payload["barcode"])
+    p=Product(**payload); db.add(p); db.flush(); audit(db,user.id,"product_created","product",p.id,{"name":p.name}); db.commit(); db.refresh(p); return product_out(p)
 @router.get("/products/{pid}")
 def get_product(pid:int,db:Session=Depends(get_db),user=Depends(get_current_user)):
     p=db.get(Product,pid)
@@ -33,7 +40,11 @@ def get_product(pid:int,db:Session=Depends(get_db),user=Depends(get_current_user
 def update_product(pid:int,data:ProductUpdate,db:Session=Depends(get_db),user=Depends(require_perm("products.manage"))):
     p=db.get(Product,pid)
     if not p or p.deleted_at: raise HTTPException(404,"Product not found")
-    for k,v in data.model_dump(exclude_unset=True).items(): setattr(p,k,v)
+    updates=data.model_dump(exclude_unset=True)
+    if "barcode" in updates:
+        updates["barcode"]=(updates["barcode"] or "").strip() or None
+        _check_barcode_free(db,updates["barcode"],exclude_id=p.id)
+    for k,v in updates.items(): setattr(p,k,v)
     audit(db,user.id,"product_updated","product",p.id,{}); db.commit(); db.refresh(p); return product_out(p)
 @router.delete("/products/{pid}")
 def delete_product(pid:int,db:Session=Depends(get_db),user=Depends(require_perm("products.manage"))):

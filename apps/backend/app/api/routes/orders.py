@@ -20,6 +20,11 @@ TRANSITIONS={"DRAFT":{"CONFIRMED","CANCELLED"},"CONFIRMED":{"SENT_TO_KITCHEN","C
 "COMPLETED":set(),"CANCELLED":set()}
 @router.post("",status_code=201)
 def create_order(data:OrderIn,db:Session=Depends(get_db),user=Depends(require_perm("orders.create"))):
+    # Offline POS replay safety: a retried submission with the same
+    # idempotency key returns the original order, never a duplicate.
+    if data.idempotency_key:
+        existing=db.query(Order).filter_by(idempotency_key=data.idempotency_key).first()
+        if existing: return order_out(existing)
     if data.order_type not in ("DINE_IN","TAKEAWAY","DELIVERY"): raise HTTPException(422,"Invalid order_type")
     if not data.items: raise HTTPException(422,"Order needs items")
     if data.discount_percent<0 or data.discount_percent>100: raise HTTPException(422,"discount_percent 0-100")
@@ -38,7 +43,7 @@ def create_order(data:OrderIn,db:Session=Depends(get_db),user=Depends(require_pe
         customer_name=customer_name or cust.name
     order=create_order_record(db,order_type=data.order_type,items=data.items,user_id=user.id,
       table=table,table_number=data.table_number,waiter_id=data.waiter_id,
-      customer_name=customer_name,customer_id=data.customer_id,discount_percent=data.discount_percent,source="POS")
+      customer_name=customer_name,customer_id=data.customer_id,discount_percent=data.discount_percent,source="POS",idempotency_key=data.idempotency_key or None)
     db.commit(); db.refresh(order); return order_out(order)
 @router.get("")
 def list_orders(status:str|None=None,db:Session=Depends(get_db),user=Depends(require_perm("orders.view"))):

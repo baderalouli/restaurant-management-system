@@ -162,11 +162,8 @@ def inventory(db: Session = Depends(get_db),
             "items": rows}
 
 
-@router.get("/sales.csv")
-def sales_csv(date_from: date | None = None, date_to: date | None = None,
-              db: Session = Depends(get_db),
-              user=Depends(require_perm("reports.view"))):
-    data = sales_data(db, date_from, date_to)
+def sales_csv_bytes(data):
+    """CSV export bytes for a sales_data() dict (also e-mail attachment)."""
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=";")
     w.writerow(["Rapport des ventes", data["date_from"], data["date_to"]])
@@ -196,7 +193,15 @@ def sales_csv(date_from: date | None = None, date_to: date | None = None,
     w.writerow(["Méthode de paiement", "Nombre", "Montant (MAD)"])
     for r in data["by_payment_method"]:
         w.writerow([r["method"], r["count"], r["amount"]])
-    return Response(content="\ufeff" + buf.getvalue(),
+    return ("\ufeff" + buf.getvalue()).encode("utf-8")
+
+
+@router.get("/sales.csv")
+def sales_csv(date_from: date | None = None, date_to: date | None = None,
+              db: Session = Depends(get_db),
+              user=Depends(require_perm("reports.view"))):
+    data = sales_data(db, date_from, date_to)
+    return Response(content=sales_csv_bytes(data),
                     media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition":
                              "attachment; filename=rapport-ventes.csv"})

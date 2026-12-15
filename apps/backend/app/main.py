@@ -11,7 +11,8 @@ from app.database.session import engine
 import app.models  # noqa
 from app.api.routes import (auth, products, orders, payments, dashboard, audit,
                             tables, inventory, qr, operations, reports,
-                            notifications, backups, realtime)
+                            notifications, backups, realtime, hardware,
+                            setup, report_email)
 from app.services.scheduler import scheduler_loop
 
 logger = logging.getLogger(__name__)
@@ -34,7 +35,7 @@ async def lifespan(app):
                 pass
 
 
-app = FastAPI(title="Restaurant Management System API", version="0.7.0",
+app = FastAPI(title="Restaurant Management System API", version="0.8.0",
               lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
@@ -42,11 +43,12 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True,
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "0.7.0"}
+    return {"status": "ok", "version": "0.8.0"}
 
 
 for r in (auth.router, products.router, orders.router, payments.router,
           dashboard.router, audit.router, tables.router, inventory.router,
           qr.router, operations.router, reports.router,
-          notifications.router, backups.router, realtime.router):
+          notifications.router, backups.router, realtime.router,
+          hardware.router, setup.router, report_email.router):
     app.include_router(r)

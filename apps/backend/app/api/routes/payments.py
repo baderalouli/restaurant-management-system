@@ -5,9 +5,9 @@ from app.database.session import get_db
 from app.models import Order, Payment
 from app.schemas import PaymentIn, RefundIn, order_out, money
 from app.core.deps import require_perm, get_current_user
-from app.core.config import settings
 from app.services import audit
 from app.services.operations import current_open_session
+from app.services.setup import get_restaurant_profile
 from app.services.realtime import queue_event
 router=APIRouter(prefix="/api/orders",tags=["payments"])
 @router.post("/{oid}/payments",status_code=201)
@@ -28,7 +28,8 @@ def pay(oid:int,data:PaymentIn,db:Session=Depends(get_db),user=Depends(require_p
 def receipt(oid:int,db:Session=Depends(get_db),user=Depends(get_current_user)):
     o=db.get(Order,oid)
     if not o: raise HTTPException(404,"Order not found")
-    return {"restaurant":{"name":settings.RESTAURANT_NAME,"currency":settings.CURRENCY},"order_number":o.order_number,
+    profile=get_restaurant_profile(db)
+    return {"restaurant":{"name":profile["name"],"currency":profile["currency"],"address":profile["address"],"phone":profile["phone"],"email":profile["email"],"receipt_footer":profile["receipt_footer"]},"order_number":o.order_number,
     "created_at":o.created_at.isoformat() if o.created_at else None,"status":o.status,
     "items":[{"name":i.product_name,"quantity":i.quantity,"unit_price":money(i.unit_price),"line_total":money(i.line_total)} for i in o.items],
     "subtotal":money(o.subtotal),"tax_total":money(o.tax_total),"discount_total":money(o.discount_total),"total":money(o.total),
