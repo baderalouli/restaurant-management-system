@@ -25,5 +25,5 @@ for ($i = 0; $i -lt 60; $i++) {
   try { if ((Invoke-WebRequest 'http://127.0.0.1:8000/api/health' -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200) { break } } catch {}
   Start-Sleep -Seconds 1
 }
-if ($Tunnel) { & (Join-Path $PSScriptRoot 'start-tunnel.ps1') }
+if ($Tunnel) { & (Join-Path $PSScriptRoot 'ensure-tunnel.ps1') }
 Start-Process 'http://127.0.0.1:5173'
