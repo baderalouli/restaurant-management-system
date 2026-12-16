@@ -18,8 +18,11 @@ if (-not (Test-Port 8000)) {
     $py '-m uvicorn app.main:app --host 0.0.0.0 --port 8000'
 }
 if (-not (Test-Port 5173)) {
+  # Production build + preview (not Vite dev): dev HMR/module graph breaks
+  # through free tunnels -> blank page on client phones. Preview serves
+  # static assets and still proxies /api + /ws (see vite.config preview).
   Start-Process -WindowStyle Minimized -WorkingDirectory (Join-Path $Root 'apps\desktop') `
-    'cmd.exe' '/c npm run dev'
+    'cmd.exe' '/c npm run build && npm run preview'
 }
 for ($i = 0; $i -lt 60; $i++) {
   try { if ((Invoke-WebRequest 'http://127.0.0.1:8000/api/health' -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200) { break } } catch {}
