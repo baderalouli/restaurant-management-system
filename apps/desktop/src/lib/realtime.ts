@@ -33,8 +33,10 @@ export function nextBackoffMs(attempt: number): number {
   return Math.min(1000 * 2 ** Math.max(attempt, 0), 30_000);
 }
 
-export function websocketUrl(apiUrl: string): string {
-  return `${apiUrl.replace(/^http/, 'ws')}/ws/events`;
+export function websocketUrl(apiUrl: string, origin?: string): string {
+  if (apiUrl) return `${apiUrl.replace(/^http/, 'ws')}/ws/events`;
+  const base = origin ?? (typeof window !== 'undefined' ? window.location.origin : 'http://127.0.0.1:5173');
+  return `${base.replace(/^http/, 'ws')}/ws/events`;
 }
 
 export const NOTIFICATION_TYPE_LABELS: Record<string, string> = {

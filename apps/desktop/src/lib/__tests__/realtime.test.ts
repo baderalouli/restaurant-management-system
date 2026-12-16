@@ -32,5 +32,7 @@ describe('websocket url', () => {
   it('converts http/https API urls', () => {
     expect(websocketUrl('http://127.0.0.1:8000')).toBe('ws://127.0.0.1:8000/ws/events');
     expect(websocketUrl('https://rms.example.ma')).toBe('wss://rms.example.ma/ws/events');
+    expect(websocketUrl('', 'https://abc.trycloudflare.com')).toBe('wss://abc.trycloudflare.com/ws/events');
+    expect(websocketUrl('', 'http://192.168.1.5:5173')).toBe('ws://192.168.1.5:5173/ws/events');
   });
 });

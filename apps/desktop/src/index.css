@@ -13,6 +13,7 @@
 }
 
 html, body, #root { height: 100%; }
+body { overscroll-behavior: none; }
 body { @apply bg-slate-100 font-sans text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-100; }
 
 /* Barre de défilement discrète pour la sidebar (comme l'ERP). */

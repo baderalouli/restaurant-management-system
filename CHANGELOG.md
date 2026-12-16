@@ -6,6 +6,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow
 
 ## [Unreleased]
 
+### Added — Locked layout, desktop launcher, public QR tunnel (2026-12-16)
+
+- Layout locked to the viewport: sidebar fixed full-height, only the main
+  content scrolls (overscroll contained).
+- Single-origin frontend: Vite proxies `/api` and `/ws` to the backend;
+  `allowedHosts` accepts tunnel hostnames.
+- `scripts/start-rms.ps1` (+ `.bat`, desktop shortcut, icon): starts
+  backend/frontend if needed and opens the browser; `-Tunnel` starts a
+  Cloudflare quick tunnel (free, no account) so table QR codes work over
+  mobile data, and updates `qr_public_base_url` automatically. Quick-tunnel
+  URLs change per restart: regenerate QR codes afterwards.
+
 ### Added — Waiter tasks: each serveur has his own tasks (2026-12-16)
 
 - "Mes tâches" page (permission `tasks.view`, nav badge): assigned

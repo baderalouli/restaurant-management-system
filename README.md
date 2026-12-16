@@ -76,9 +76,9 @@ npm run dev
 ```
 
 The frontend reads the API URL from `VITE_API_URL` (see `.env.example`); when
-unset it derives the backend host from the page hostname
-(`http://<page-host>:8000`), so the QR menu opened on a phone via the PC's
-LAN IP talks to the PC backend, not to the phone itself.
+unset it uses the same origin and Vite proxies `/api` + `/ws` to the backend,
+so localhost, the PC's LAN IP and the public tunnel URL all work through a
+single origin.
 
 **QR codes on phones (same Wi-Fi):** a QR generated while the admin page is
 open on `127.0.0.1`/`localhost` embeds that loopback address and will not open
@@ -89,6 +89,15 @@ to the PC's LAN address, e.g. `http://192.168.1.5:5173` (find it with
 The phone must be on the same Wi-Fi; allow ports 5173/8000 in the Windows
 firewall if prompted. Note the LAN IP can change (DHCP) — a DHCP reservation
 on the router keeps printed QR codes valid.
+
+**QR codes from anywhere (mobile data, no same Wi-Fi):** run
+`scripts\start-rms.ps1 -Tunnel` (or the desktop shortcut). It starts a free
+Cloudflare quick tunnel (no account), points `qr_public_base_url` at the
+tunnel URL automatically, and clients scan over any internet connection.
+Quick-tunnel URLs change on every restart, so regenerate the table QR codes
+after each restart. Anyone with the URL can reach the staff login page: use
+a strong admin password. For a permanent URL, use a named Cloudflare tunnel
+with your own domain (free Cloudflare account).
 
 ### Tests
 

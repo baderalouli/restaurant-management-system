@@ -15,14 +15,15 @@ import type {
   WaiterTasks, TasksOverview,
 } from './types';
 
-/** API base URL. Explicit VITE_API_URL wins; otherwise derive the host from
- * the page itself so a phone opening the QR menu via the PC's LAN IP
- * (http://192.168.1.5:5173) calls http://192.168.1.5:8000 — not
- * 127.0.0.1, which on the phone points to the phone itself. */
+/** API base URL. Explicit VITE_API_URL wins. Otherwise same-origin (''):
+ * Vite proxies /api and /ws to the backend, so the LAN IP, localhost and
+ * the public tunnel URL all work with a single origin — a phone scanning
+ * the table QR over mobile data reaches the API through the tunnel.
+ * Electron file:// has no hostname: fall back to the local backend. */
 export function resolveApiUrl(envUrl: string | undefined, hostname: string | undefined): string {
   if (envUrl) return envUrl.replace(/\/$/, '');
-  const host = hostname && hostname !== '' ? hostname : '127.0.0.1';
-  return `http://${host}:8000`;
+  if (!hostname) return 'http://127.0.0.1:8000';
+  return '';
 }
 export const API_URL = resolveApiUrl(
   import.meta.env.VITE_API_URL,

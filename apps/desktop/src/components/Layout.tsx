@@ -92,9 +92,9 @@ export default function Layout() {
   const realtime = REALTIME[realtimeStatus] ?? REALTIME.disconnected;
 
   return (
-    <div className="flex h-full">
+    <div className="fixed inset-0 flex overflow-hidden">
       {/* Sidebar sombre slate-900, comme l'ERP */}
-      <aside className="flex w-[260px] shrink-0 flex-col bg-slate-900 text-slate-200 shadow-lift">
+      <aside className="flex h-full min-h-0 w-[260px] shrink-0 flex-col overflow-hidden bg-slate-900 text-slate-200 shadow-lift">
         <div className="border-b border-slate-800 p-4">
           <Logo dark subtitle="Gestion de restaurant" />
           {user && (
@@ -113,7 +113,7 @@ export default function Layout() {
             </div>
           )}
         </div>
-        <nav className="sidebar-scroll flex-1 space-y-1 overflow-y-auto p-3">
+        <nav className="sidebar-scroll min-h-0 flex-1 overscroll-contain space-y-1 overflow-y-auto p-3">
           {items.map((item) => (
             <NavLink
               key={item.to}
@@ -162,7 +162,7 @@ export default function Layout() {
           </button>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 overflow-y-auto p-6">
+      <main className="h-full min-w-0 flex-1 overflow-y-auto overscroll-contain p-6">
         <Outlet />
       </main>
     </div>
