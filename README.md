@@ -61,7 +61,7 @@ python -m venv .venv
 # Linux/macOS:    source .venv/bin/activate
 pip install -r requirements.txt
 python -m app.seed          # creates dev users + sample products (DEV ONLY)
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000   # 0.0.0.0 = reachable from phones on the LAN (QR menu)
 ```
 
 API base URL: `http://localhost:8000` — interactive docs at `http://localhost:8000/docs`
@@ -75,7 +75,20 @@ npm install
 npm run dev
 ```
 
-The frontend reads the API URL from `VITE_API_URL` (see `.env.example`).
+The frontend reads the API URL from `VITE_API_URL` (see `.env.example`); when
+unset it derives the backend host from the page hostname
+(`http://<page-host>:8000`), so the QR menu opened on a phone via the PC's
+LAN IP talks to the PC backend, not to the phone itself.
+
+**QR codes on phones (same Wi-Fi):** a QR generated while the admin page is
+open on `127.0.0.1`/`localhost` embeds that loopback address and will not open
+on a customer's phone. In *QR codes → Réglages*, set **URL publique de base**
+to the PC's LAN address, e.g. `http://192.168.1.5:5173` (find it with
+`ipconfig` on Windows), save, then regenerate the table QR. Backend must bind
+`0.0.0.0:8000` and Vite already listens on all interfaces (`host: true`).
+The phone must be on the same Wi-Fi; allow ports 5173/8000 in the Windows
+firewall if prompted. Note the LAN IP can change (DHCP) — a DHCP reservation
+on the router keeps printed QR codes valid.
 
 ### Tests
 

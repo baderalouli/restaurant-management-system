@@ -79,7 +79,16 @@ export default function QrAdmin() {
               QR « à emporter » / menu activé
             </label>
             <div className="max-w-md pt-1">
-              <Label>URL publique de base (ex. https://restaurant.example.ma) — vide = cette adresse</Label>
+              <Label>URL publique de base (ex. http://192.168.1.5:5173 sur le Wi-Fi du restaurant) — vide = cette adresse</Label>
+              {!baseUrl && ['127.0.0.1', 'localhost'].includes(window.location.hostname) && (
+                <p className="mb-2 rounded-xl bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                  Attention : vous êtes sur {window.location.hostname}. Un QR généré avec cette
+                  adresse ne marchera pas sur le téléphone du client (127.0.0.1 = le téléphone
+                  lui-même). Renseignez l'adresse IP locale du PC sur le Wi-Fi
+                  (ex. http://192.168.1.5:5173), enregistrez, puis régénérez le QR.
+                  Le téléphone doit être sur le même Wi-Fi.
+                </p>
+              )}
               <div className="flex gap-2">
                 <Input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} disabled={!canManage} />
                 {canManage && (

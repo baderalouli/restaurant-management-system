@@ -15,7 +15,19 @@ import type {
   WaiterTasks, TasksOverview,
 } from './types';
 
-export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, '');
+/** API base URL. Explicit VITE_API_URL wins; otherwise derive the host from
+ * the page itself so a phone opening the QR menu via the PC's LAN IP
+ * (http://192.168.1.5:5173) calls http://192.168.1.5:8000 — not
+ * 127.0.0.1, which on the phone points to the phone itself. */
+export function resolveApiUrl(envUrl: string | undefined, hostname: string | undefined): string {
+  if (envUrl) return envUrl.replace(/\/$/, '');
+  const host = hostname && hostname !== '' ? hostname : '127.0.0.1';
+  return `http://${host}:8000`;
+}
+export const API_URL = resolveApiUrl(
+  import.meta.env.VITE_API_URL,
+  typeof window !== 'undefined' ? window.location.hostname : undefined,
+);
 export const TOKEN_KEY = 'rms_token';
 
 export class ApiError extends Error {
