@@ -15,7 +15,7 @@ if (-not (Test-Path $Exe)) {
 }
 $Log = Join-Path $Tools 'cloudflared.log'
 if (Test-Path $Log) { Remove-Item $Log -Force }
-Start-Process -WindowStyle Hidden $Exe "tunnel --protocol http2 --url http://localhost:5173 --logfile `"$Log`""
+Start-Process -WindowStyle Hidden $Exe "tunnel --url http://localhost:5173 --logfile `"$Log`""
 $url = $null
 for ($i = 0; $i -lt 60; $i++) {
   Start-Sleep -Seconds 1
@@ -34,6 +34,6 @@ try {
   Invoke-RestMethod 'http://127.0.0.1:8000/api/qr/settings' -Method Put -ContentType 'application/json' `
     -Headers @{ Authorization = "Bearer $($login.access_token)" } `
     -Body (@{ qr_public_base_url = $url } | ConvertTo-Json) | Out-Null
-  Write-Host 'qr_public_base_url updated. Regenerate table QR codes in QR codes page.'
+  Write-Host 'qr_public_base_url updated. Wait ~1 minute (DNS), then regenerate table QR codes.'
 } catch { Write-Host "Could not update qr_public_base_url automatically: $_" }
 $url | Out-File (Join-Path $Tools 'tunnel-url.txt') -Encoding ascii
