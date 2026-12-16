@@ -5,18 +5,18 @@ from app.database.session import engine, SessionLocal
 from app.models import Role, Permission, User, Category, Product, DiningArea, RestaurantTable, Supplier, Ingredient, StockMovement, RecipeItem, DeliveryZone, Employee, Customer
 from app.core.security import hash_password
 
-ALL=["products.view","products.manage","orders.view","orders.create","orders.manage","orders.cancel","orders.discount","kitchen.view","kitchen.update","payments.create","dashboard.view","audit.view","users.manage","tables.view","tables.manage","tables.assign","reservations.view","reservations.manage","inventory.view","inventory.manage","inventory.adjust","inventory.override","recipes.view","recipes.manage","suppliers.view","suppliers.manage","purchases.view","purchases.manage","qr.view","qr.manage","cash.view","cash.open","cash.close","cash.movement","payments.refund","customers.view","customers.manage","loyalty.adjust","delivery.view","delivery.manage","delivery.update","employees.view","employees.manage","shifts.view","shifts.manage","attendance.view","attendance.manage","reports.view","notifications.view","notifications.manage","backups.view","backups.manage","backups.restore","hardware.view","hardware.manage","hardware.print","restaurant.manage","reports.email"]
+ALL=["products.view","products.manage","orders.view","orders.create","orders.manage","orders.cancel","orders.discount","kitchen.view","kitchen.update","payments.create","dashboard.view","audit.view","users.manage","tables.view","tables.manage","tables.assign","reservations.view","reservations.manage","inventory.view","inventory.manage","inventory.adjust","inventory.override","recipes.view","recipes.manage","suppliers.view","suppliers.manage","purchases.view","purchases.manage","qr.view","qr.manage","cash.view","cash.open","cash.close","cash.movement","payments.refund","customers.view","customers.manage","loyalty.adjust","delivery.view","delivery.manage","delivery.update","employees.view","employees.manage","shifts.view","shifts.manage","attendance.view","attendance.manage","reports.view","notifications.view","notifications.manage","backups.view","backups.manage","backups.restore","hardware.view","hardware.manage","hardware.print","restaurant.manage","reports.email","tasks.view","tasks.claim","tasks.manage"]
 ROLE_PERMS={
  "SUPER_ADMIN":ALL,"OWNER":ALL,
  "MANAGER":[p for p in ALL if p not in ("users.manage","backups.restore")],
  "CASHIER":["products.view","orders.view","orders.create","orders.manage","payments.create","dashboard.view","tables.view","tables.assign","reservations.view","reservations.manage","qr.view","cash.view","cash.open","cash.close","cash.movement","customers.view","customers.manage","delivery.view","delivery.manage","attendance.view","attendance.manage","notifications.view","hardware.view","hardware.print"],
- "WAITER":["products.view","orders.view","orders.create","orders.manage","kitchen.view","tables.view","tables.assign","reservations.view","reservations.manage","qr.view","customers.view","delivery.view","attendance.view","attendance.manage","notifications.view","hardware.print"],
+ "WAITER":["products.view","orders.view","orders.create","orders.manage","kitchen.view","tables.view","tables.assign","reservations.view","reservations.manage","qr.view","customers.view","delivery.view","attendance.view","attendance.manage","notifications.view","hardware.print","tasks.view","tasks.claim"],
  "KITCHEN":["products.view","orders.view","kitchen.view","kitchen.update","tables.view","inventory.view","recipes.view","notifications.view","hardware.print"],
  "INVENTORY_MANAGER":["products.view","products.manage","dashboard.view","inventory.view","inventory.manage","inventory.adjust","recipes.view","recipes.manage","suppliers.view","suppliers.manage","purchases.view","purchases.manage","notifications.view"],
  "DELIVERY_DRIVER":["orders.view","orders.manage","delivery.view","delivery.update","customers.view","attendance.view","attendance.manage","notifications.view"],
 }
 USERS=[("admin","Admin123!","Admin","SUPER_ADMIN"),("manager","Manager123!","Manager","MANAGER"),
-("cashier","Cashier123!","Cashier","CASHIER"),("waiter","Waiter123!","Waiter","WAITER"),("kitchen","Kitchen123!","Kitchen","KITCHEN"),("stock","Stock123!","Stock","INVENTORY_MANAGER"),("driver","Driver123!","Livreur","DELIVERY_DRIVER")]
+("cashier","Cashier123!","Cashier","CASHIER"),("waiter","Waiter123!","Waiter","WAITER"),("waiter2","Waiter123!","Waiter 2","WAITER"),("kitchen","Kitchen123!","Kitchen","KITCHEN"),("stock","Stock123!","Stock","INVENTORY_MANAGER"),("driver","Driver123!","Livreur","DELIVERY_DRIVER")]
 CATS=["Entrées","Plats","Desserts","Boissons"]
 # (nom, catégorie, prix MAD, image locale servie par le frontend)
 PRODUCTS=[("Salade Marocaine","Entrées","35","/products/salade-marocaine.svg"),("Harira","Entrées","25","/products/harira.svg"),
@@ -57,6 +57,16 @@ def seed(db=None):
                 ("Terrasse","T5",2,0,0),("Terrasse","T6",4,1,0)]:
             if not db.query(RestaurantTable).filter_by(area_id=areas[area_name].id,name=tname).first():
                 db.add(RestaurantTable(area_id=areas[area_name].id,name=tname,capacity=cap,pos_x=x,pos_y=y))
+        # --- Waiter tasks: T1-T3 -> waiter, T4-T6 -> waiter2 (only when
+        # unassigned, so re-seeding never overrides a manager assignment) ---
+        db.flush()
+        _waiters={u.username:u for u in db.query(User).filter(
+            User.username.in_(["waiter","waiter2"])).all()}
+        for tname,uname in [("T1","waiter"),("T2","waiter"),("T3","waiter"),
+                            ("T4","waiter2"),("T5","waiter2"),("T6","waiter2")]:
+            t=db.query(RestaurantTable).filter_by(name=tname).first()
+            if t is not None and t.waiter_id is None and uname in _waiters:
+                t.waiter_id=_waiters[uname].id
         # --- Milestone 3 dev seed: supplier, ingredients, recipes (idempotent) ---
         sup=db.query(Supplier).filter_by(name="Souk Alimentation (démo)").first()
         if not sup:
@@ -91,7 +101,7 @@ def seed(db=None):
         for zname,fee,min_order,mins in [("Centre-ville","10","50",30),("Périphérie","20","80",45)]:
             if not db.query(DeliveryZone).filter_by(name=zname).first():
                 db.add(DeliveryZone(name=zname,fee=Decimal(fee),min_order=Decimal(min_order),estimated_minutes=mins))
-        POSITIONS={"admin":"Administrateur","manager":"Gérant","cashier":"Caissier","waiter":"Serveur","kitchen":"Cuisinier","stock":"Magasinier","driver":"Livreur"}
+        POSITIONS={"admin":"Administrateur","manager":"Gérant","cashier":"Caissier","waiter":"Serveur","waiter2":"Serveur","kitchen":"Cuisinier","stock":"Magasinier","driver":"Livreur"}
         for username,pwd,full,role in USERS:
             u=db.query(User).filter_by(username=username).first()
             if u and not db.query(Employee).filter_by(user_id=u.id).first():

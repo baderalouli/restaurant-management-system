@@ -16,7 +16,7 @@ from app.services import audit
 from app.services.qr import (issue_token, resolve_token, get_settings,
                              set_settings, rate_limited, token_hash)
 from app.services.orders import create_order_record
-from app.services.notifications import create_notification
+from app.services.notifications import notify_qr_order
 
 router = APIRouter(prefix="/api", tags=["qr"])
 
@@ -204,13 +204,13 @@ def public_create_order(data: PublicOrderIn, request: Request,
         audit(db, None, "qr_order_note", "order", order.id, {"note": data.note})
     row.last_used_at = datetime.now(timezone.utc)
     where = f"Table {table.name}" if table else "À emporter (QR)"
-    create_notification(
-        db, "QR_ORDER", title=f"Nouvelle commande QR — {where}",
+    # Routed to the table's waiter when assigned (order inherited it via
+    # create_order_record); otherwise the waiter pool is notified.
+    notify_qr_order(
+        db, order, title=f"Nouvelle commande QR — {where}",
         message=(f"Commande {order.order_number} · {money(order.total)} MAD"
                  + (" · en attente de confirmation" if initial_status == "DRAFT"
-                    else " · envoyée en cuisine")),
-        order_id=order.id, entity_type="order", entity_id=order.id,
-        dedupe_key=f"qr_order:{order.id}", priority="HIGH")
+                    else " · envoyée en cuisine")))
     try:
         db.commit()
     except IntegrityError:

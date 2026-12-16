@@ -21,7 +21,7 @@ from sqlalchemy import func
 from app.core.deps import authenticate_token
 from app.database.session import SessionLocal
 from app.models import RealtimeEvent
-from app.services.realtime import Connection, event_out, hub, visible_to_roles
+from app.services.realtime import Connection, event_out, hub, visible_to_user
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["realtime"])
@@ -98,7 +98,8 @@ async def events_ws(websocket: WebSocket):
                             .filter(RealtimeEvent.id > since)
                             .order_by(RealtimeEvent.id).limit(500).all())
                     for row in rows:
-                        if visible_to_roles(row.target_roles, roles):
+                        if visible_to_user(getattr(row, "target_user_id", None),
+                                           row.target_roles, user_id, roles):
                             await websocket.send_json(event_out(row))
                     await websocket.send_json(
                         {"type": "resumed",

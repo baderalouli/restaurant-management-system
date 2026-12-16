@@ -34,7 +34,15 @@ def create_order(data:OrderIn,db:Session=Depends(get_db),user=Depends(require_pe
         table=db.get(RestaurantTable,data.table_id)
         if not table or table.deleted_at: raise HTTPException(422,"Invalid table_id")
         if table.status=="OUT_OF_SERVICE": raise HTTPException(409,"Table out of service")
-    if data.waiter_id is not None and not db.get(User,data.waiter_id):
+    # Waiter-created orders belong to that waiter: default waiter_id to
+    # self (overriding the table waiter), and a waiter may not assign
+    # the order to someone else without tasks.manage.
+    waiter_id=data.waiter_id
+    if "WAITER" in user.role_names:
+        if waiter_id is not None and waiter_id!=user.id and "tasks.manage" not in user.permission_names:
+            raise HTTPException(403,"Waiter cannot assign an order to another waiter")
+        if waiter_id is None: waiter_id=user.id
+    if waiter_id is not None and not db.get(User,waiter_id):
         raise HTTPException(422,"Invalid waiter_id")
     customer_name=data.customer_name
     if data.customer_id is not None:
@@ -42,7 +50,7 @@ def create_order(data:OrderIn,db:Session=Depends(get_db),user=Depends(require_pe
         if not cust or cust.deleted_at: raise HTTPException(422,"Invalid customer_id")
         customer_name=customer_name or cust.name
     order=create_order_record(db,order_type=data.order_type,items=data.items,user_id=user.id,
-      table=table,table_number=data.table_number,waiter_id=data.waiter_id,
+      table=table,table_number=data.table_number,waiter_id=waiter_id,
       customer_name=customer_name,customer_id=data.customer_id,discount_percent=data.discount_percent,source="POS",idempotency_key=data.idempotency_key or None)
     db.commit(); db.refresh(order); return order_out(order)
 @router.get("")

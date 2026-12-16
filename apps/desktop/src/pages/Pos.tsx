@@ -7,7 +7,8 @@ import { formatMAD, ORDER_TYPE_LABELS, STATUS_LABELS } from '../lib/format';
 import { generateIdempotencyKey, offlineQueue, type QueuedOrder } from '../lib/offlineQueue';
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Label, PageTitle, Select, Spinner } from '../components/ui';
 import { Icon, type IconName } from '../components/icons';
-import { productImageUrl } from '../lib/productImage';
+import { categoryFallback, productImageUrl } from '../lib/productImage';
+import { useAuth } from '../stores/auth';
 
 function categoryIcon(name: string): IconName {
   const c = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -25,6 +26,11 @@ interface CartLine {
 
 export default function Pos() {
   const queryClient = useQueryClient();
+  const user = useAuth((s) => s.user);
+  const isWaiter = (user?.roles ?? []).some((r) => {
+    const role = r.toUpperCase();
+    return role.includes('WAITER') || role.includes('SERVEUR');
+  });
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState<number | undefined>(undefined);
   const [cart, setCart] = useState<Map<number, CartLine>>(new Map());
@@ -56,6 +62,7 @@ export default function Pos() {
         queryClient.invalidateQueries({ queryKey: ['orders'] });
         queryClient.invalidateQueries({ queryKey: ['dashboard'] });
         queryClient.invalidateQueries({ queryKey: ['tables'] });
+        queryClient.invalidateQueries({ queryKey: ['tasks'] });
       }
       if (res.conflicts > 0) {
         setActionError(`${res.conflicts} commande(s) en conflit — vérifiez la file ci-dessous.`);
@@ -115,6 +122,7 @@ export default function Pos() {
       queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['tables'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
     },
     onError: (e, payload) => {
       // Hors-ligne (serveur injoignable) : mise en file, sauf remise
@@ -176,6 +184,19 @@ export default function Pos() {
     (categoriesQ.data ?? []).find((c) => c.id === id)?.name;
   const pendingCount = queue.filter((e) => e.status === 'pending').length;
   const conflicts = queue.filter((e) => e.status === 'conflict');
+  const selectableTables = (tablesQ.data ?? []).filter((t) => t.status !== 'OUT_OF_SERVICE');
+  const myTables = isWaiter && user
+    ? selectableTables.filter((t) => t.waiter_id === user.id)
+    : [];
+  const otherTables = isWaiter && user
+    ? selectableTables.filter((t) => t.waiter_id !== user.id)
+    : selectableTables;
+  const tableOption = (t: (typeof selectableTables)[number]) => (
+    <option key={t.id} value={t.id}>
+      {t.name}{t.area_name ? ` (${t.area_name})` : ''} — {t.capacity} places
+      {t.status === 'OCCUPIED' ? ' · occupée' : ''}
+    </option>
+  );
 
   const transitionMut = useMutation({
     mutationFn: (to: 'CONFIRMED' | 'SENT_TO_KITCHEN') => api.transition(created!.id, to),
@@ -183,6 +204,7 @@ export default function Pos() {
       setCreated(order);
       setActionError(null);
       queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
     },
     onError: (e) => setActionError(e instanceof Error ? e.message : 'Action impossible.'),
   });
@@ -281,8 +303,9 @@ export default function Pos() {
               >
                 <img
                   src={productImageUrl(p.image_url, categoryName(p.category_id))}
+                  onError={(e) => { e.currentTarget.src = categoryFallback(categoryName(p.category_id)); }}
                   alt={p.name}
-                  loading="lazy"
+                  loading="eager"
                   className="h-28 w-full object-cover"
                 />
                 <span className="block p-3">
@@ -310,6 +333,7 @@ export default function Pos() {
                   <li key={l.product.id} className="flex items-center gap-2 text-sm">
                     <img
                       src={productImageUrl(l.product.image_url, categoryName(l.product.category_id))}
+                      onError={(e) => { e.currentTarget.src = categoryFallback(categoryName(l.product.category_id)); }}
                       alt=""
                       className="h-10 w-10 shrink-0 rounded-xl object-cover"
                     />
@@ -323,6 +347,11 @@ export default function Pos() {
               </ul>
             )}
             <div className="mt-3 space-y-3 border-t border-slate-200 pt-3 dark:border-slate-800">
+              {isWaiter && (
+                <p className="rounded-xl bg-indigo-50 p-3 text-sm text-indigo-900 dark:bg-indigo-950 dark:text-indigo-200">
+                  Commande pour le client — elle vous sera assignée
+                </p>
+              )}
               <div>
                 <Label>Type de commande</Label>
                 <Select value={orderType} onChange={(e) => setOrderType(e.target.value as OrderType)} className="w-full">
@@ -337,12 +366,20 @@ export default function Pos() {
                   <Select value={tableId} className="w-full"
                     onChange={(e) => setTableId(e.target.value ? Number(e.target.value) : '')}>
                     <option value="">— Sans table / à choisir —</option>
-                    {(tablesQ.data ?? []).filter((t) => t.status !== 'OUT_OF_SERVICE').map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}{t.area_name ? ` (${t.area_name})` : ''} — {t.capacity} places
-                        {t.status === 'OCCUPIED' ? ' · occupée' : ''}
-                      </option>
-                    ))}
+                    {isWaiter ? (
+                      <>
+                        <optgroup label="Mes tables">
+                          {myTables.length > 0
+                            ? myTables.map(tableOption)
+                            : <option value="" disabled>Aucune table assignée</option>}
+                        </optgroup>
+                        <optgroup label="Autres tables">
+                          {otherTables.map(tableOption)}
+                        </optgroup>
+                      </>
+                    ) : (
+                      selectableTables.map(tableOption)
+                    )}
                   </Select>
                   {tablesQ.isError && <p className="mt-1 text-xs text-slate-500">Tables indisponibles pour votre rôle.</p>}
                 </div>

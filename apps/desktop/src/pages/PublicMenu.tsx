@@ -12,7 +12,7 @@ import {
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Label, Spinner } from '../components/ui';
 import Logo from '../components/Logo';
 import { Icon } from '../components/icons';
-import { productImageUrl } from '../lib/productImage';
+import { categoryFallback, productImageUrl } from '../lib/productImage';
 
 /** Menu public QR : mobile, sans compte. Le serveur valide tout (prix, stock, table). */
 export default function PublicMenu() {
@@ -113,8 +113,9 @@ export default function PublicMenu() {
                   <div className="flex items-center gap-3">
                     <img
                       src={productImageUrl(p.image_url, cat.name)}
+                      onError={(e) => { e.currentTarget.src = categoryFallback(cat.name); }}
                       alt={p.name}
-                      loading="lazy"
+                      loading="eager"
                       className="h-20 w-20 shrink-0 rounded-2xl object-cover"
                     />
                     <div className="min-w-0 flex-1">

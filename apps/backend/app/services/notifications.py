@@ -1,9 +1,12 @@
-"""Staff notifications (Milestone 6).
+"""Staff notifications (Milestone 6, waiter tasks).
 
-Notifications are role-targeted, deduplicated, read per user, and can be
-muted per user/type. Generation points: QR order (existing), kitchen
-order ready, low stock (crossing + daily scan), reservation reminders
-(scheduler scan), backup success/failure.
+Notifications are role-targeted — or user-targeted when target_user_id
+is set, in which case ONLY that user sees them (not even SUPER_ADMIN) —
+deduplicated, read per user, and can be muted per user/type. Generation
+points: QR order (routed to the table's waiter when assigned, else the
+waiter pool), kitchen order ready (same routing), task assignment,
+low stock (crossing + daily scan), reservation reminders (scheduler
+scan), backup success/failure.
 """
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -11,7 +14,7 @@ from decimal import Decimal
 from app.core.config import settings
 from app.models import (Ingredient, NotificationPreference, NotificationRead,
                         Reservation, StaffNotification)
-from app.services.realtime import queue_event, visible_to_roles
+from app.services.realtime import queue_event, visible_to_user
 
 # Default audiences per type (SUPER_ADMIN always sees all).
 TARGET_ROLES = {
@@ -22,6 +25,8 @@ TARGET_ROLES = {
     "BACKUP_SUCCESS": ["OWNER", "MANAGER"],
     "BACKUP_FAILURE": ["OWNER", "MANAGER"],
     "BACKUP_RESTORED": ["OWNER", "MANAGER"],
+    # Always sent user-targeted to the assigned waiter.
+    "TASK_ASSIGNED": ["WAITER"],
 }
 NOTIFICATION_TYPES = sorted(TARGET_ROLES)
 
@@ -31,6 +36,7 @@ def notification_out(n, is_read=False):
         "id": n.id, "type": n.type, "title": n.title, "message": n.message,
         "order_id": n.order_id, "entity_type": n.entity_type,
         "entity_id": n.entity_id, "priority": n.priority or "NORMAL",
+        "target_user_id": getattr(n, "target_user_id", None),
         "is_read": bool(is_read),
         "created_at": n.created_at.isoformat() if n.created_at else None,
     }
@@ -38,30 +44,43 @@ def notification_out(n, is_read=False):
 
 def create_notification(db, type_, title, message="", *, order_id=None,
                         entity_type=None, entity_id=None, target_roles=None,
-                        dedupe_key=None, priority="NORMAL"):
+                        target_user_id=None, dedupe_key=None,
+                        priority="NORMAL"):
     """Create (or return the deduplicated existing) notification.
 
-    Caller commits; the realtime event broadcasts after commit.
-    Returns (notification, created_bool).
+    With target_user_id set the notification is visible to that user
+    only (target_roles is ignored for visibility and defaults to empty
+    so it never leaks to a whole role). Caller commits; the realtime
+    event broadcasts after commit. Returns (notification, created_bool).
     """
     if dedupe_key:
         existing = (db.query(StaffNotification)
                     .filter_by(dedupe_key=dedupe_key).first())
         if existing is not None:
             return existing, False
-    roles = list(target_roles) if target_roles is not None \
-        else list(TARGET_ROLES.get(type_, []))
+    if target_roles is not None:
+        roles = list(target_roles)
+    elif target_user_id is not None:
+        roles = []
+    else:
+        roles = list(TARGET_ROLES.get(type_, []))
     n = StaffNotification(
         type=type_, title=title, message=message, order_id=order_id,
         entity_type=entity_type, entity_id=entity_id,
-        target_roles=roles or None, dedupe_key=dedupe_key, priority=priority)
+        target_roles=roles or None, target_user_id=target_user_id,
+        dedupe_key=dedupe_key, priority=priority)
     db.add(n)
     db.flush()
     queue_event(db, "notification.created", entity_type="notification",
                 entity_id=n.id,
                 payload={"notification": notification_out(n)},
-                target_roles=roles)
+                target_roles=roles, target_user_id=target_user_id)
     return n, True
+
+
+def _visible(n, user):
+    return visible_to_user(getattr(n, "target_user_id", None),
+                           n.target_roles, user.id, user.role_names)
 
 
 def _disabled_types(db, user_id):
@@ -79,7 +98,7 @@ def list_for_user(db, user, *, unread_only=False, limit=50):
     for n in rows:
         if n.type in disabled:
             continue
-        if not visible_to_roles(n.target_roles, user.role_names):
+        if not _visible(n, user):
             continue
         visible.append(n)
     unread = sum(1 for n in visible if n.id not in read_ids)
@@ -90,7 +109,7 @@ def list_for_user(db, user, *, unread_only=False, limit=50):
 
 def mark_read(db, user, notification_id):
     n = db.get(StaffNotification, notification_id)
-    if n is None or not visible_to_roles(n.target_roles, user.role_names):
+    if n is None or not _visible(n, user):
         return None
     if not db.query(NotificationRead).filter_by(
             notification_id=n.id, user_id=user.id).first():
@@ -126,13 +145,66 @@ def set_preference(db, user, type_, enabled):
 
 # ---------- generation helpers ----------
 def notify_order_ready(db, order):
+    """Ready notification routed to the order's waiter when assigned.
+
+    Assigned: targeted notification to that waiter PLUS a role
+    notification to OWNER/MANAGER/CASHIER (not the whole WAITER role).
+    Unassigned: the existing role notification incl. WAITER (pool).
+    Returns the role notification (notification, created_bool).
+    """
     where = f"Table {order.table_number}" if order.table_number else "À emporter"
+    title = f"Commande prête — {where}"
+    message = f"Commande {order.order_number} prête à servir."
+    if order.waiter_id:
+        create_notification(
+            db, "ORDER_READY", title=title, message=message,
+            order_id=order.id, entity_type="order", entity_id=order.id,
+            target_user_id=order.waiter_id,
+            dedupe_key=f"order_ready:{order.id}:waiter", priority="HIGH")
+        return create_notification(
+            db, "ORDER_READY", title=title, message=message,
+            order_id=order.id, entity_type="order", entity_id=order.id,
+            target_roles=["OWNER", "MANAGER", "CASHIER"],
+            dedupe_key=f"order_ready:{order.id}", priority="HIGH")
     return create_notification(
-        db, "ORDER_READY",
-        title=f"Commande prête — {where}",
-        message=f"Commande {order.order_number} prête à servir.",
+        db, "ORDER_READY", title=title, message=message,
         order_id=order.id, entity_type="order", entity_id=order.id,
         dedupe_key=f"order_ready:{order.id}", priority="HIGH")
+
+
+def notify_qr_order(db, order, *, title, message):
+    """New QR order notification routed to the table's waiter.
+
+    Assigned (order inherited the table waiter): targeted notification
+    to that waiter PLUS a role notification to
+    OWNER/MANAGER/CASHIER/KITCHEN (not WAITER). Unassigned: the existing
+    role notification incl. WAITER, so any waiter can claim it (pool).
+    Returns the role notification (notification, created_bool).
+    """
+    if order.waiter_id:
+        create_notification(
+            db, "QR_ORDER", title=title, message=message,
+            order_id=order.id, entity_type="order", entity_id=order.id,
+            target_user_id=order.waiter_id,
+            dedupe_key=f"qr_order:{order.id}:waiter", priority="HIGH")
+        return create_notification(
+            db, "QR_ORDER", title=title, message=message,
+            order_id=order.id, entity_type="order", entity_id=order.id,
+            target_roles=["OWNER", "MANAGER", "CASHIER", "KITCHEN"],
+            dedupe_key=f"qr_order:{order.id}", priority="HIGH")
+    return create_notification(
+        db, "QR_ORDER", title=title, message=message,
+        order_id=order.id, entity_type="order", entity_id=order.id,
+        dedupe_key=f"qr_order:{order.id}", priority="HIGH")
+
+
+def notify_task_assigned(db, waiter_id, *, title, message, order_id=None,
+                         entity_type="order", entity_id=None):
+    """Targeted notification to a waiter who was just assigned work."""
+    return create_notification(
+        db, "TASK_ASSIGNED", title=title, message=message,
+        order_id=order_id, entity_type=entity_type, entity_id=entity_id,
+        target_user_id=waiter_id, priority="HIGH")
 
 
 def _low_stock_dedupe(ingredient_id, when=None):

@@ -10,13 +10,15 @@ export interface RealtimeEvent {
 }
 
 const EVENT_QUERY_KEYS: Record<string, string[][]> = {
-  'order.created': [['orders'], ['dashboard'], ['tables']],
-  'order.updated': [['orders'], ['dashboard']],
-  'order.status_changed': [['orders'], ['dashboard'], ['tables']],
-  'order.payment': [['orders'], ['dashboard'], ['cash']],
+  'order.created': [['orders'], ['dashboard'], ['tables'], ['tasks']],
+  'order.updated': [['orders'], ['dashboard'], ['tasks']],
+  'order.status_changed': [['orders'], ['dashboard'], ['tables'], ['tasks']],
+  'order.payment': [['orders'], ['dashboard'], ['cash'], ['tasks']],
   'notification.created': [['notifications']],
-  'table.changed': [['tables'], ['orders']],
-  'reservation.changed': [['reservations'], ['tables']],
+  'table.changed': [['tables'], ['orders'], ['tasks']],
+  'reservation.changed': [['reservations'], ['tables'], ['tasks']],
+  'task.changed': [['tasks']],
+  'tasks.changed': [['tasks']],
   'inventory.changed': [['ingredients'], ['stock-alerts'], ['dashboard']],
   'backup.created': [['backups'], ['notifications']],
   'backup.restored': [['backups'], ['notifications']],

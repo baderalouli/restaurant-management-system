@@ -5,7 +5,7 @@ import type { Product } from '../api/types';
 import { useAuth } from '../stores/auth';
 import { formatMAD } from '../lib/format';
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Label, PageTitle, Select, Spinner } from '../components/ui';
-import { productImageUrl } from '../lib/productImage';
+import { categoryFallback, productImageUrl } from '../lib/productImage';
 
 interface FormState {
   id: number | null;
@@ -150,6 +150,7 @@ export default function Products() {
               <div className="flex items-center gap-3">
                 <img
                   src={productImageUrl(form.image_url || null, categoryName(form.category_id === '' ? null : Number(form.category_id)))}
+                  onError={(e) => { e.currentTarget.src = categoryFallback(categoryName(form.category_id === '' ? null : Number(form.category_id))); }}
                   alt=""
                   className="h-14 w-14 shrink-0 rounded-xl object-cover shadow-soft"
                 />
@@ -204,8 +205,9 @@ export default function Products() {
                   <td className="p-3">
                     <img
                       src={productImageUrl(p.image_url, categoryName(p.category_id))}
+                      onError={(e) => { e.currentTarget.src = categoryFallback(categoryName(p.category_id)); }}
                       alt={p.name}
-                      loading="lazy"
+                      loading="eager"
                       className="h-12 w-12 rounded-xl object-cover shadow-soft"
                     />
                   </td>

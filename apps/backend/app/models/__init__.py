@@ -229,6 +229,9 @@ class StaffNotification(Base):
     # Unique guard against duplicate generation (scans, retries).
     dedupe_key:Mapped[str|None]=mapped_column(String(160),unique=True,nullable=True,index=True)
     priority:Mapped[str]=mapped_column(String(20),default="NORMAL")  # NORMAL HIGH
+    # --- Waiter tasks: user-targeted notification. When set, ONLY this
+    # user sees it (not even SUPER_ADMIN); target_roles is then ignored.
+    target_user_id:Mapped[int|None]=mapped_column(ForeignKey("users.id"),nullable=True,index=True)
 
 # --- Milestone 4: cash, customers/loyalty, delivery, employees ---
 class CashSession(Base):
@@ -370,6 +373,8 @@ class RealtimeEvent(Base):
     entity_id:Mapped[int|None]=mapped_column(Integer,nullable=True,index=True)
     payload:Mapped[dict|None]=mapped_column(JSON,nullable=True)
     target_roles:Mapped[list|None]=mapped_column(JSON,nullable=True)
+    # User-targeted event (waiter tasks): only this user receives it.
+    target_user_id:Mapped[int|None]=mapped_column(ForeignKey("users.id"),nullable=True,index=True)
     created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=now,index=True)
 
 # --- Milestone 8: hardware print jobs ---

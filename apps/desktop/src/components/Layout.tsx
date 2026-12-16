@@ -33,6 +33,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { to: '/', label: 'Tableau de bord', icon: 'dashboard' },
   { to: '/pos', label: 'Point de vente', icon: 'pos' },
+  { to: '/mes-taches', label: 'Mes tâches', icon: 'tasks', permission: 'tasks.view' },
   { to: '/commandes', label: 'Commandes', icon: 'orders' },
   { to: '/cuisine', label: 'Cuisine', icon: 'kitchen' },
   { to: '/produits', label: 'Produits', icon: 'products' },
@@ -77,6 +78,17 @@ export default function Layout() {
     refetchInterval: 15_000, enabled: Boolean(user),
   });
   const unread = notifQ.data?.unread_count ?? 0;
+  const canViewTasks = hasPermission('tasks.view');
+  const tasksQ = useQuery({
+    queryKey: ['tasks', 'me'], queryFn: api.tasksMe,
+    refetchInterval: 15_000, enabled: Boolean(user) && canViewTasks, retry: false,
+  });
+  const tasksBadge = tasksQ.data
+    ? (tasksQ.data.counts?.qr_to_confirm ?? tasksQ.data.qr_to_confirm?.length ?? 0)
+      + (tasksQ.data.counts?.ready_to_serve ?? tasksQ.data.ready_to_serve?.length ?? 0)
+      + (tasksQ.data.counts?.reservations ?? tasksQ.data.reservations_to_seat?.length ?? 0)
+      + (tasksQ.data.counts?.unassigned ?? tasksQ.data.unassigned_pool?.length ?? 0)
+    : 0;
   const realtime = REALTIME[realtimeStatus] ?? REALTIME.disconnected;
 
   return (
@@ -119,6 +131,9 @@ export default function Layout() {
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
               {item.to === '/notifications' && unread > 0 && (
                 <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">{unread}</span>
+              )}
+              {item.to === '/mes-taches' && tasksBadge > 0 && (
+                <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-bold text-white" aria-label={`${tasksBadge} tâche(s) à traiter`}>{tasksBadge}</span>
               )}
             </NavLink>
           ))}

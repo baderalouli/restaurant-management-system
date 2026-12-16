@@ -230,3 +230,7 @@ class RestoreIn(BaseModel):
     confirmation_text:str=""
 class NotificationPreferenceIn(BaseModel):
     type:str=Field(min_length=1,max_length=40); enabled:bool
+
+# --- Waiter tasks schemas ---
+class TaskAssignIn(BaseModel): waiter_id:int
+class TableAssignIn(BaseModel): waiter_id:Optional[int]=None

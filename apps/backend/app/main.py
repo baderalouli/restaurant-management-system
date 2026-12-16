@@ -12,7 +12,7 @@ import app.models  # noqa
 from app.api.routes import (auth, products, orders, payments, dashboard, audit,
                             tables, inventory, qr, operations, reports,
                             notifications, backups, realtime, hardware,
-                            setup, report_email)
+                            setup, report_email, tasks)
 from app.services.scheduler import scheduler_loop
 
 logger = logging.getLogger(__name__)
@@ -50,5 +50,6 @@ for r in (auth.router, products.router, orders.router, payments.router,
           dashboard.router, audit.router, tables.router, inventory.router,
           qr.router, operations.router, reports.router,
           notifications.router, backups.router, realtime.router,
-          hardware.router, setup.router, report_email.router):
+          hardware.router, setup.router, report_email.router,
+          tasks.router):
     app.include_router(r)

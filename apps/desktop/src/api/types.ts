@@ -127,7 +127,7 @@ export interface Reservation {
   status: ReservationStatus; notes: string | null; order_id: number | null;
   order?: Order;
 }
-export interface StaffMember { id: number; full_name: string; roles: string[] }
+export interface StaffMember { id: number; username?: string; full_name: string; roles: string[] }
 
 export interface Ingredient {
   id: number; name: string; unit: string; current_stock: string; min_stock: string;
@@ -404,4 +404,63 @@ export interface ReportEmailSendResult {
   recipients: string[];
   filename: string | null;
   outbox_file: string | null;
+}
+
+/* ---- Tâches serveur (waiter tasks) ---- */
+export interface TaskWaiter {
+  id: number;
+  username?: string | null;
+  full_name?: string | null;
+}
+
+export interface TaskTable {
+  id: number;
+  name: string;
+  area_name?: string | null;
+  status?: TableStatus | string | null;
+  capacity?: number | null;
+  active_order_number?: string | null;
+  active_order_id?: number | null;
+  waiter_id?: number | null;
+}
+
+export interface TaskReservation {
+  id: number;
+  customer_name?: string | null;
+  party_size?: number | null;
+  starts_at?: string | null;
+  ends_at?: string | null;
+  table_id?: number | null;
+  table_name?: string | null;
+  status?: ReservationStatus | string | null;
+  phone?: string | null;
+  notes?: string | null;
+}
+
+export interface TaskCounts {
+  tables?: number;
+  qr_to_confirm?: number;
+  ready_to_serve?: number;
+  active_orders?: number;
+  reservations?: number;
+  unassigned?: number;
+}
+
+export interface WaiterTasks {
+  waiter: TaskWaiter;
+  tables: TaskTable[];
+  qr_to_confirm: Order[];
+  ready_to_serve: Order[];
+  active_orders: Order[];
+  reservations_to_seat: TaskReservation[];
+  unassigned_pool?: Order[];
+  counts?: TaskCounts;
+}
+
+/** Entrée « par serveur » de la vue manager (même forme, sans le pool). */
+export type WaiterTasksEntry = WaiterTasks;
+
+export interface TasksOverview {
+  waiters: WaiterTasksEntry[];
+  unassigned_pool?: Order[];
 }

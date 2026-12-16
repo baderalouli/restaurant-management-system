@@ -12,6 +12,7 @@ import type {
   SetupStatus, SetupInitializePayload, RestaurantProfile,
   HardwareStatus, HardwareConfig, PrintJob, PrintTarget, BarcodeLookup,
   ReportEmailSettings, ReportEmailSendResult,
+  WaiterTasks, TasksOverview,
 } from './types';
 
 export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, '');
@@ -129,6 +130,22 @@ export const api = {
     request<Reservation>('/api/reservations', { method: 'POST', body: JSON.stringify(payload) }),
   reservationTransition: (id: number, status: string) =>
     request<Reservation>(`/api/reservations/${id}/transition`, { method: 'POST', body: JSON.stringify({ status }) }),
+
+  /* ---- Tâches serveur ---- */
+  tasksMe: () => request<WaiterTasks>('/api/tasks/me'),
+  tasksOverview: () => request<TasksOverview>('/api/tasks'),
+  claimTaskOrder: (id: number) =>
+    request<Order>(`/api/tasks/orders/${id}/claim`, { method: 'POST', body: JSON.stringify({}) }),
+  assignTaskOrder: (id: number, waiter_id: number) =>
+    request<Order>(`/api/tasks/orders/${id}/assign`, { method: 'POST', body: JSON.stringify({ waiter_id }) }),
+  confirmQrOrder: (id: number) =>
+    request<Order>(`/api/tasks/orders/${id}/confirm-qr`, { method: 'POST', body: JSON.stringify({}) }),
+  serveTaskOrder: (id: number) =>
+    request<Order>(`/api/tasks/orders/${id}/serve`, { method: 'POST', body: JSON.stringify({}) }),
+  assignTaskTable: (id: number, waiter_id: number | null) =>
+    request<unknown>(`/api/tasks/tables/${id}/assign`, { method: 'POST', body: JSON.stringify({ waiter_id }) }),
+  seatTaskReservation: (id: number) =>
+    request<unknown>(`/api/tasks/reservations/${id}/seat`, { method: 'POST', body: JSON.stringify({}) }),
 
   ingredients: (lowStock?: boolean) =>
     request<Ingredient[]>(`/api/inventory/ingredients${lowStock ? '?low_stock=true' : ''}`),

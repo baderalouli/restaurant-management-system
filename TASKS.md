@@ -263,6 +263,17 @@ milestone begins; see `DEVELOPMENT_PLAN.md` for sequencing.
 - [x] Verified: Vitest 23, build OK (174 modules), pytest 68,
       alembic 0008 fresh + upgrade-from-existing SQLite, seed ×2
 
+### Waiter tasks (2026-12-16)
+
+- [x] Mes tâches par serveur (tables, QR à confirmer, prêts à servir,
+      commandes actives, réservations, pool non assigné à prendre)
+- [x] QR routé vers le serveur de la table + notification ciblée;
+      READY notifie le serveur assigné; isolation testée (403)
+- [x] Vue manager toutes tâches + assignation/réassignation
+- [x] Commande POS créée par le serveur assignée à lui-même
+- [x] Fix images produits PC (Vite host:true, onError fallback)
+- [x] Verified: pytest 78, Vitest 26, build OK
+
 ### Cross-cutting (every milestone)
 
 - [ ] RBAC + audit on every new endpoint; negative tests

@@ -6,6 +6,33 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow
 
 ## [Unreleased]
 
+### Added — Waiter tasks: each serveur has his own tasks (2026-12-16)
+
+- "Mes tâches" page (permission `tasks.view`, nav badge): assigned
+  tables, QR orders to confirm, READY orders to serve, active orders,
+  reservations to seat, unassigned pool to claim. Manager view
+  (`tasks.manage`) shows every waiter's tasks with order/table
+  assignment and reassignment.
+- QR orders auto-route to the table's assigned waiter; targeted
+  notification to that waiter (new `target_user_id` on notifications,
+  Alembic `0009_waiter_tasks`) plus manager/cashier/kitchen role
+  notification. Unassigned QR/READY orders go to the claimable pool.
+  Kitchen READY notifies the assigned waiter directly.
+- Waiter-created POS orders are assigned to the waiter himself;
+  POS groups "Mes tables" first for waiters. Task isolation enforced
+  backend-side: a waiter cannot see or act on another waiter's tasks
+  (403), manager sees all. Seed: second waiter `waiter2`, tables
+  T1-T3/T4-T6 split between the two waiters.
+- Fix product images not showing on the PC: Vite dev server now binds
+  all interfaces (`host: true`) so both `localhost:5173` and
+  `127.0.0.1:5173` serve the page and `/products/*.svg` (previously
+  IPv6-localhost only, images broke on the 127.0.0.1 address); product
+  `<img>` get an `onError` category-fallback and eager loading.
+
+> Verified 2026-12-16: pytest 78 passed (10 new waiter-task tests:
+> isolation, QR routing, claim, reassign, waiter POS order, targeted
+> READY notification); Vitest 26 passed; frontend build passed.
+
 ### Changed — Design refresh aligned with the ERP (2026-12-16)
 
 - New visual identity matching Bader's ERP: indigo primary, slate

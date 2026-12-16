@@ -29,6 +29,14 @@ def visible_to_roles(target_roles, user_roles):
     return "SUPER_ADMIN" in roles or bool(roles & set(target_roles))
 
 
+def visible_to_user(target_user_id, target_roles, user_id, user_roles):
+    """User-targeted events/notifications go to that user only — not even
+    SUPER_ADMIN. Otherwise fall back to role visibility."""
+    if target_user_id is not None:
+        return user_id is not None and int(target_user_id) == int(user_id)
+    return visible_to_roles(target_roles, user_roles)
+
+
 def event_out(row):
     return {
         "id": row.id,
@@ -37,6 +45,7 @@ def event_out(row):
         "entity_id": row.entity_id,
         "payload": row.payload or {},
         "target_roles": row.target_roles or [],
+        "target_user_id": getattr(row, "target_user_id", None),
         "created_at": row.created_at.isoformat() if row.created_at else None,
     }
 
@@ -67,7 +76,9 @@ class RealtimeHub:
     async def broadcast(self, message):
         dead = []
         for conn in list(self.connections):
-            if not visible_to_roles(message.get("target_roles"), conn.roles):
+            if not visible_to_user(message.get("target_user_id"),
+                                   message.get("target_roles"),
+                                   conn.user_id, conn.roles):
                 continue
             try:
                 await conn.websocket.send_json(message)
@@ -90,11 +101,15 @@ hub = RealtimeHub()
 
 
 def queue_event(db, type_, *, entity_type=None, entity_id=None, payload=None,
-                target_roles=None):
-    """Persist an event in the caller's transaction; broadcast after commit."""
+                target_roles=None, target_user_id=None):
+    """Persist an event in the caller's transaction; broadcast after commit.
+
+    With target_user_id set, only that user receives the event.
+    """
     row = RealtimeEvent(type=type_, entity_type=entity_type,
                         entity_id=entity_id, payload=payload or {},
-                        target_roles=list(target_roles) if target_roles else None)
+                        target_roles=list(target_roles) if target_roles else None,
+                        target_user_id=target_user_id)
     db.add(row)
     db.flush()
     db.info.setdefault("pending_realtime_events", []).append(event_out(row))

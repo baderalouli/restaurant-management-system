@@ -7,6 +7,7 @@ import Login from './pages/Login';
 import Setup from './pages/Setup';
 import Dashboard from './pages/Dashboard';
 import Pos from './pages/Pos';
+import MesTaches from './pages/MesTaches';
 import Orders from './pages/Orders';
 import Kitchen from './pages/Kitchen';
 import Products from './pages/Products';
@@ -61,6 +62,7 @@ export default function App() {
           >
             <Route index element={<Dashboard />} />
             <Route path="pos" element={<Pos />} />
+            <Route path="mes-taches" element={<RequirePermission permission="tasks.view"><MesTaches /></RequirePermission>} />
             <Route path="commandes" element={<Orders />} />
             <Route path="cuisine" element={<Kitchen />} />
             <Route path="produits" element={<Products />} />
