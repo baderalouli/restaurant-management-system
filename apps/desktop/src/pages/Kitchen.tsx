@@ -36,9 +36,9 @@ function KitchenColumn({ status, action }: (typeof COLUMNS)[number]) {
           <Card key={o.id}>
             <p className="flex items-center justify-between">
               <strong>{o.order_number}</strong>
-              <span className="text-xs text-stone-500 dark:text-stone-400">{formatDateTime(o.created_at)}</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">{formatDateTime(o.created_at)}</span>
             </p>
-            <p className="text-sm text-stone-500 dark:text-stone-400">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               {ORDER_TYPE_LABELS[o.order_type]}
               {o.table_number ? ` · Table ${o.table_number}` : ''}
               {o.customer_name ? ` · ${o.customer_name}` : ''}
@@ -67,7 +67,7 @@ export default function Kitchen() {
   return (
     <div>
       <PageTitle>Cuisine</PageTitle>
-      <p className="mb-4 text-sm text-stone-500 dark:text-stone-400">Mise à jour en temps réel (WebSocket), avec actualisation automatique toutes les 5 secondes en secours.</p>
+      <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">Mise à jour en temps réel (WebSocket), avec actualisation automatique toutes les 5 secondes en secours.</p>
       <div className="grid gap-4 md:grid-cols-3">
         {COLUMNS.map((col) => (
           <KitchenColumn key={col.status} {...col} />

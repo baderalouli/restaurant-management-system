@@ -39,6 +39,7 @@ class Product(Base):
     price:Mapped[Decimal]=mapped_column(Numeric(12,2)); tax_rate:Mapped[Decimal]=mapped_column(Numeric(5,2),default=Decimal("10"))
     is_available:Mapped[bool]=mapped_column(Boolean,default=True); deleted_at:Mapped[datetime|None]=mapped_column(DateTime(timezone=True),nullable=True)
     barcode:Mapped[str|None]=mapped_column(String(64),unique=True,nullable=True,index=True)
+    image_url:Mapped[str|None]=mapped_column(String(500),nullable=True)
     category:Mapped[Category]=relationship()
 class Order(Base):
     __tablename__="orders"; id:Mapped[int]=mapped_column(primary_key=True)

@@ -37,11 +37,11 @@ export default function Recipes() {
   return (
     <div>
       <PageTitle>Recettes / Fiches techniques</PageTitle>
-      <p className="mb-4 text-sm text-stone-500 dark:text-stone-400">
+      <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
         Le coût matière et la marge sont calculés par le serveur (Decimal, perte incluse).
         À la fin d'une commande, les ingrédients sont déduits automatiquement du stock.
       </p>
-      {error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
+      {error && <p className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
       {recipesQ.isPending && <Spinner />}
       {recipesQ.isError && <ErrorState error={recipesQ.error} onRetry={() => recipesQ.refetch()} />}
       {recipesQ.data && recipesQ.data.length === 0 && <EmptyState text="Aucun produit." />}
@@ -58,7 +58,7 @@ export default function Recipes() {
               <div className="flex justify-between"><dt>Marge</dt><dd>{formatMAD(r.margin)} ({r.margin_percent} %)</dd></div>
             </dl>
             {r.items.length > 0 && (
-              <ul className="mt-2 space-y-1 border-t border-stone-100 pt-2 text-sm dark:border-stone-800">
+              <ul className="mt-2 space-y-1 border-t border-slate-100 pt-2 text-sm dark:border-slate-800">
                 {r.items.map((i) => (
                   <li key={i.id} className="flex justify-between">
                     <span>{i.ingredient_name} — {i.effective_quantity} {i.unit}</span>

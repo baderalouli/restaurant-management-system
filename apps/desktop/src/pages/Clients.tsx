@@ -43,19 +43,19 @@ function CustomerDetailPanel({ customerId }: { customerId: number }) {
         <Badge tone="amber">{c.loyalty_points} points de fidélité</Badge>
       </div>
       <dl className="mt-2 space-y-1 text-sm">
-        <div className="flex justify-between"><dt className="text-stone-500 dark:text-stone-400">Téléphone</dt><dd>{c.phone ?? '—'}</dd></div>
-        <div className="flex justify-between"><dt className="text-stone-500 dark:text-stone-400">E-mail</dt><dd>{c.email ?? '—'}</dd></div>
-        <div className="flex justify-between"><dt className="text-stone-500 dark:text-stone-400">Adresse</dt><dd>{c.address ?? '—'}</dd></div>
-        <div className="flex justify-between"><dt className="text-stone-500 dark:text-stone-400">Client depuis</dt><dd>{formatDateTime(c.created_at)}</dd></div>
-        <div className="flex justify-between"><dt className="text-stone-500 dark:text-stone-400">Commandes</dt><dd>{c.orders_count}</dd></div>
-        <div className="flex justify-between"><dt className="text-stone-500 dark:text-stone-400">Total dépensé</dt><dd className="font-medium">{formatMAD(c.total_spent)}</dd></div>
-        {c.notes && <div className="flex justify-between"><dt className="text-stone-500 dark:text-stone-400">Notes</dt><dd>{c.notes}</dd></div>}
+        <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">Téléphone</dt><dd>{c.phone ?? '—'}</dd></div>
+        <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">E-mail</dt><dd>{c.email ?? '—'}</dd></div>
+        <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">Adresse</dt><dd>{c.address ?? '—'}</dd></div>
+        <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">Client depuis</dt><dd>{formatDateTime(c.created_at)}</dd></div>
+        <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">Commandes</dt><dd>{c.orders_count}</dd></div>
+        <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">Total dépensé</dt><dd className="font-medium">{formatMAD(c.total_spent)}</dd></div>
+        {c.notes && <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">Notes</dt><dd>{c.notes}</dd></div>}
       </dl>
 
-      {error && <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
+      {error && <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
 
       {canAdjust && (
-        <form onSubmit={onAdjust} className="mt-4 border-t border-stone-200 pt-4 dark:border-stone-800">
+        <form onSubmit={onAdjust} className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
           <h3 className="mb-2 text-sm font-semibold">Ajuster les points de fidélité</h3>
           <div className="flex flex-wrap items-end gap-2">
             <div>
@@ -77,18 +77,18 @@ function CustomerDetailPanel({ customerId }: { customerId: number }) {
         </form>
       )}
 
-      <h3 className="mt-4 mb-2 border-t border-stone-200 pt-4 text-sm font-semibold dark:border-stone-800">
+      <h3 className="mt-4 mb-2 border-t border-slate-200 pt-4 text-sm font-semibold dark:border-slate-800">
         Historique des commandes
       </h3>
       {c.orders.length === 0 ? (
         <EmptyState text="Aucune commande pour ce client." />
       ) : (
-        <ul className="divide-y divide-stone-100 text-sm dark:divide-stone-800">
+        <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
           {c.orders.map((o) => (
             <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span>
                 <strong>{o.order_number}</strong>
-                <span className="block text-xs text-stone-500 dark:text-stone-400">{formatDateTime(o.created_at)}</span>
+                <span className="block text-xs text-slate-500 dark:text-slate-400">{formatDateTime(o.created_at)}</span>
               </span>
               <span className="flex items-center gap-2">
                 <Badge>{STATUS_LABELS[o.status as keyof typeof STATUS_LABELS] ?? o.status}</Badge>
@@ -100,19 +100,19 @@ function CustomerDetailPanel({ customerId }: { customerId: number }) {
         </ul>
       )}
 
-      <h3 className="mt-4 mb-2 border-t border-stone-200 pt-4 text-sm font-semibold dark:border-stone-800">
+      <h3 className="mt-4 mb-2 border-t border-slate-200 pt-4 text-sm font-semibold dark:border-slate-800">
         Historique des points de fidélité
       </h3>
       {c.loyalty_transactions.length === 0 ? (
         <EmptyState text="Aucune transaction de points pour ce client." />
       ) : (
-        <ul className="divide-y divide-stone-100 text-sm dark:divide-stone-800">
+        <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
           {c.loyalty_transactions.map((t) => (
             <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span>
                 {t.reason ?? '—'}
-                {t.order_id !== null && <span className="text-stone-500 dark:text-stone-400"> · commande n°{t.order_id}</span>}
-                <span className="block text-xs text-stone-500 dark:text-stone-400">{formatDateTime(t.created_at)}</span>
+                {t.order_id !== null && <span className="text-slate-500 dark:text-slate-400"> · commande n°{t.order_id}</span>}
+                <span className="block text-xs text-slate-500 dark:text-slate-400">{formatDateTime(t.created_at)}</span>
               </span>
               <Badge tone={t.points_delta >= 0 ? 'green' : 'red'}>
                 {t.points_delta >= 0 ? '+' : ''}{t.points_delta} pts
@@ -179,7 +179,7 @@ export default function Clients() {
   return (
     <div>
       <PageTitle>Clients</PageTitle>
-      {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
+      {error && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
 
       <div className="mb-4 flex flex-wrap items-end gap-2">
         <form onSubmit={onSearch} className="flex items-end gap-2">
@@ -244,7 +244,7 @@ export default function Clients() {
             <Card className="overflow-x-auto p-0">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-stone-200 text-left dark:border-stone-800">
+                  <tr className="border-b border-slate-200 text-left dark:border-slate-800">
                     <th className="p-3">Client</th><th className="p-3">Points</th><th className="p-3">Commandes</th>
                     <th className="p-3">Total dépensé</th><th className="p-3">Actions</th>
                   </tr>
@@ -252,10 +252,10 @@ export default function Clients() {
                 <tbody>
                   {q.data.map((c) => (
                     <tr key={c.id}
-                        className={`border-b border-stone-100 last:border-0 dark:border-stone-800 ${selected === c.id ? 'bg-amber-50 dark:bg-amber-950' : ''}`}>
+                        className={`border-b border-slate-100 last:border-0 dark:border-slate-800 ${selected === c.id ? 'bg-indigo-50 dark:bg-indigo-950' : ''}`}>
                       <td className="p-3 font-medium">{c.name}
                         {!c.is_active && <Badge tone="red">Inactif</Badge>}
-                        <span className="block text-xs font-normal text-stone-500 dark:text-stone-400">
+                        <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">
                           {[c.phone, c.email].filter(Boolean).join(' · ') || '—'}
                         </span></td>
                       <td className="p-3">{c.loyalty_points}</td>

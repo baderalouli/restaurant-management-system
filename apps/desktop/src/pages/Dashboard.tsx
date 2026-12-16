@@ -15,8 +15,8 @@ function HBar({ label, value, percent }: { label: string; value: string; percent
   return (
     <div className="flex items-center gap-3 text-sm">
       <span className="w-36 shrink-0 truncate">{label}</span>
-      <div className="h-4 flex-1 rounded bg-stone-200 dark:bg-stone-800" role="img" aria-label={`${label} : ${value}`}>
-        <div className="h-4 rounded bg-amber-600" style={{ width: `${percent}%` }} />
+      <div className="h-4 flex-1 rounded bg-slate-200 dark:bg-slate-800" role="img" aria-label={`${label} : ${value}`}>
+        <div className="h-4 rounded bg-indigo-600" style={{ width: `${percent}%` }} />
       </div>
       <span className="w-32 shrink-0 text-right font-medium">{value}</span>
     </div>
@@ -36,19 +36,19 @@ function RevenueChart({ data }: { data: DashboardSummary }) {
             <span className="text-xs font-medium">{formatMAD(d.revenue)}</span>
             <div className="flex w-full flex-1 items-end">
               <div
-                className="w-full rounded-t bg-amber-600"
+                className="w-full rounded-t bg-indigo-600"
                 style={{ height: `${Math.max(heights[i], toNumber(d.revenue) > 0 ? 2 : 0)}%`, minHeight: toNumber(d.revenue) > 0 ? 4 : 1 }}
                 role="img"
                 aria-label={`${dayLabel(d.day)} : ${formatMAD(d.revenue)}, ${d.orders} commande(s)`}
                 title={`${dayLabel(d.day)} — ${formatMAD(d.revenue)} · ${d.orders} commande(s)`}
               />
             </div>
-            <span className="truncate text-xs text-stone-500 dark:text-stone-400">{dayLabel(d.day)}</span>
-            <span className="text-xs text-stone-400">{d.orders} cmd</span>
+            <span className="truncate text-xs text-slate-500 dark:text-slate-400">{dayLabel(d.day)}</span>
+            <span className="text-xs text-slate-400">{d.orders} cmd</span>
           </div>
         ))}
       </div>
-      {total === 0 && <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">Aucun revenu enregistré sur les 7 derniers jours.</p>}
+      {total === 0 && <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Aucun revenu enregistré sur les 7 derniers jours.</p>}
     </>
   );
 }
@@ -73,21 +73,21 @@ export default function Dashboard() {
       {data && (
         <>
           <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-            <Card>
-              <p className="text-sm text-stone-500 dark:text-stone-400">Chiffre d'affaires du jour</p>
-              <p className="mt-1 text-2xl font-bold">{formatMAD(data.today_revenue)}</p>
+            <Card className="transition hover:-translate-y-0.5 hover:shadow-lift">
+              <p className="text-sm text-slate-500 dark:text-slate-400">Chiffre d'affaires du jour</p>
+              <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatMAD(data.today_revenue)}</p>
             </Card>
-            <Card>
-              <p className="text-sm text-stone-500 dark:text-stone-400">Commandes du jour</p>
-              <p className="mt-1 text-2xl font-bold">{data.today_orders}</p>
+            <Card className="transition hover:-translate-y-0.5 hover:shadow-lift">
+              <p className="text-sm text-slate-500 dark:text-slate-400">Commandes du jour</p>
+              <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{data.today_orders}</p>
             </Card>
-            <Card>
-              <p className="text-sm text-stone-500 dark:text-stone-400">Panier moyen</p>
-              <p className="mt-1 text-2xl font-bold">{formatMAD(data.average_order_value)}</p>
+            <Card className="transition hover:-translate-y-0.5 hover:shadow-lift">
+              <p className="text-sm text-slate-500 dark:text-slate-400">Panier moyen</p>
+              <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{formatMAD(data.average_order_value)}</p>
             </Card>
-            <Card>
-              <p className="text-sm text-stone-500 dark:text-stone-400">Commandes actives</p>
-              <p className="mt-1 text-2xl font-bold">{data.active_orders}</p>
+            <Card className="transition hover:-translate-y-0.5 hover:shadow-lift">
+              <p className="text-sm text-slate-500 dark:text-slate-400">Commandes actives</p>
+              <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{data.active_orders}</p>
             </Card>
           </div>
 
@@ -135,11 +135,11 @@ export default function Dashboard() {
               ) : (
                 <>
                   <div
-                    className="flex h-5 overflow-hidden rounded bg-stone-200 dark:bg-stone-800"
+                    className="flex h-5 overflow-hidden rounded bg-slate-200 dark:bg-slate-800"
                     role="img"
                     aria-label={`${tables.occupied} table(s) occupée(s) sur ${tables.total}`}
                   >
-                    <div className="bg-amber-600" style={{ width: `${percentOfTotal(tables.occupied, tables.total)}%` }} />
+                    <div className="bg-indigo-600" style={{ width: `${percentOfTotal(tables.occupied, tables.total)}%` }} />
                     <div className="bg-blue-500" style={{ width: `${percentOfTotal(tables.reserved, tables.total)}%` }} />
                     <div className="bg-red-500" style={{ width: `${percentOfTotal(tables.bill_requested + tables.out_of_service, tables.total)}%` }} />
                   </div>
@@ -149,7 +149,7 @@ export default function Dashboard() {
                     <li className="flex justify-between"><span>{TABLE_STATUS_LABELS.RESERVED}</span><strong>{tables.reserved}</strong></li>
                     <li className="flex justify-between"><span>{TABLE_STATUS_LABELS.BILL_REQUESTED}</span><strong>{tables.bill_requested}</strong></li>
                     <li className="flex justify-between"><span>{TABLE_STATUS_LABELS.OUT_OF_SERVICE}</span><strong>{tables.out_of_service}</strong></li>
-                    <li className="flex justify-between border-t border-stone-200 pt-1 dark:border-stone-800">
+                    <li className="flex justify-between border-t border-slate-200 pt-1 dark:border-slate-800">
                       <span>Total ({percentOfTotal(tables.occupied, tables.total).toFixed(0)} % occupées)</span>
                       <strong>{tables.total}</strong>
                     </li>
@@ -167,13 +167,13 @@ export default function Dashboard() {
               ) : lowStock === null ? (
                 <p className="text-sm">{lowStockCount} ingrédient(s) sous le seuil minimum — voir l'écran Stock.</p>
               ) : (
-                <ul className="divide-y divide-stone-200 dark:divide-stone-800">
+                <ul className="divide-y divide-slate-200 dark:divide-slate-800">
                   {lowStock.map((a, i) => (
                     <li key={a.id ?? i} className="flex items-center justify-between py-2 text-sm">
                       <span>{a.name ?? a.ingredient_name ?? 'Ingrédient'}</span>
                       <span className="flex items-center gap-2">
                         {a.current_stock !== undefined && (
-                          <span className="text-stone-500 dark:text-stone-400">
+                          <span className="text-slate-500 dark:text-slate-400">
                             {a.current_stock}{a.unit ? ` ${a.unit}` : ''}
                             {a.min_stock !== undefined ? ` / seuil ${a.min_stock}` : ''}
                           </span>
@@ -192,7 +192,7 @@ export default function Dashboard() {
             {data.popular_products.length === 0 ? (
               <EmptyState text="Aucune vente enregistrée pour le moment." />
             ) : (
-              <ul className="divide-y divide-stone-200 dark:divide-stone-800">
+              <ul className="divide-y divide-slate-200 dark:divide-slate-800">
                 {data.popular_products.map((p) => (
                   <li key={p.name} className="flex items-center justify-between py-2 text-sm">
                     <span>{p.name}</span>

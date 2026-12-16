@@ -23,7 +23,7 @@ function ReceiptView({ receipt, order }: { receipt: Receipt; order: Order }) {
   const str = (k: string) => (receipt[k] !== undefined && receipt[k] !== null ? String(receipt[k]) : undefined);
   const items = Array.isArray(receipt.items) ? (receipt.items as Record<string, unknown>[]) : null;
   return (
-    <div className="print-area rounded-lg border border-dashed border-stone-400 p-4 text-sm dark:border-stone-600">
+    <div className="print-area rounded-xl border border-dashed border-slate-400 p-4 text-sm dark:border-slate-600">
       <p className="text-center font-bold">Restaurant Manager</p>
       <p className="text-center">Reçu — Commande {str('order_number') ?? order.order_number}</p>
       <p className="text-center">{formatDateTime(str('created_at') ?? order.created_at)}</p>
@@ -109,22 +109,22 @@ function OrderDetail({ orderId }: { orderId: number }) {
         <Badge>{paymentStatusLabel(order.payment_status)}</Badge>
         {order.source === 'QR' && <Badge tone="blue">Commande QR</Badge>}
       </div>
-      <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
         {ORDER_TYPE_LABELS[order.order_type]}
         {order.table_number ? ` · Table ${order.table_number}` : ''}
         {order.customer_name ? ` · ${order.customer_name}` : ''}
         {' · '}{formatDateTime(order.created_at)}
       </p>
 
-      <ul className="mt-3 divide-y divide-stone-200 text-sm dark:divide-stone-800">
+      <ul className="mt-3 divide-y divide-slate-200 text-sm dark:divide-slate-800">
         {order.items.map((it, i) => (
           <li key={i} className="flex justify-between py-2">
-            <span>{it.quantity} × {it.product_name} <span className="text-stone-500">({formatMAD(it.unit_price)})</span></span>
+            <span>{it.quantity} × {it.product_name} <span className="text-slate-500">({formatMAD(it.unit_price)})</span></span>
             <span>{formatMAD(it.line_total)}</span>
           </li>
         ))}
       </ul>
-      <dl className="mt-3 space-y-1 border-t border-stone-200 pt-3 text-sm dark:border-stone-800">
+      <dl className="mt-3 space-y-1 border-t border-slate-200 pt-3 text-sm dark:border-slate-800">
         <div className="flex justify-between"><dt>Sous-total</dt><dd>{formatMAD(order.subtotal)}</dd></div>
         <div className="flex justify-between"><dt>Taxes</dt><dd>{formatMAD(order.tax_total)}</dd></div>
         <div className="flex justify-between"><dt>Remise</dt><dd>−{formatMAD(order.discount_total)}</dd></div>
@@ -133,7 +133,7 @@ function OrderDetail({ orderId }: { orderId: number }) {
         <div className="flex justify-between"><dt>Reste à payer</dt><dd>{formatMAD(Math.max(remaining, 0))}</dd></div>
       </dl>
 
-      {error && <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
+      {error && <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
 
       {next.length > 0 && (
         <div className="mt-4">
@@ -168,7 +168,7 @@ function OrderDetail({ orderId }: { orderId: number }) {
       )}
 
       {order.status !== 'CANCELLED' && remaining > 0 && (
-        <div className="mt-4 border-t border-stone-200 pt-4 dark:border-stone-800">
+        <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
           <h3 className="mb-2 text-sm font-semibold">Encaisser (paiement partiel / partagé possible)</h3>
           <div className="flex flex-wrap items-end gap-2">
             <div>
@@ -192,7 +192,7 @@ function OrderDetail({ orderId }: { orderId: number }) {
       )}
 
       {canRefund && order.status !== 'CANCELLED' && Number(order.amount_paid) > 0 && (
-        <div className="mt-4 border-t border-stone-200 pt-4 dark:border-stone-800">
+        <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
           <h3 className="mb-2 text-sm font-semibold">Remboursement</h3>
           {!refund ? (
             <Button variant="danger" onClick={() => setRefund({ amount: '', method: 'CASH', reason: '' })}>
@@ -234,7 +234,7 @@ function OrderDetail({ orderId }: { orderId: number }) {
         </div>
       )}
 
-      <div className="mt-4 border-t border-stone-200 pt-4 dark:border-stone-800">
+      <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" disabled={receiptMut.isPending} onClick={() => receiptMut.mutate()}>
             {receiptMut.isPending ? 'Chargement du reçu…' : 'Afficher le reçu'}
@@ -254,7 +254,7 @@ function OrderDetail({ orderId }: { orderId: number }) {
         {printMsg && (
           <p
             role="alert"
-            className={`mt-3 rounded-lg p-3 text-sm ${printMsg.ok ? 'bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-200' : 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200'}`}
+            className={`mt-3 rounded-xl p-3 text-sm ${printMsg.ok ? 'bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-200' : 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200'}`}
           >
             {printMsg.text}
           </p>
@@ -296,17 +296,17 @@ export default function Orders() {
               <li key={o.id}>
                 <button
                   onClick={() => setSelected(o.id)}
-                  className={`w-full rounded-xl border bg-white p-3 text-left shadow-sm dark:bg-stone-900 ${
-                    selected === o.id ? 'border-amber-500' : 'border-stone-200 dark:border-stone-800'
+                  className={`w-full rounded-xl border bg-white p-3 text-left shadow-soft dark:bg-slate-900 ${
+                    selected === o.id ? 'border-indigo-500' : 'border-slate-200 dark:border-slate-800'
                   }`}
                 >
                   <span className="flex items-center justify-between">
                     <strong>{o.order_number}</strong>
                     <Badge tone={statusTone(o.status)}>{STATUS_LABELS[o.status]}</Badge>
                   </span>
-                  <span className="mt-1 flex items-center justify-between text-sm text-stone-500 dark:text-stone-400">
+                  <span className="mt-1 flex items-center justify-between text-sm text-slate-500 dark:text-slate-400">
                     <span>{ORDER_TYPE_LABELS[o.order_type]}{o.table_number ? ` · Table ${o.table_number}` : ''} · {formatDateTime(o.created_at)}</span>
-                    <span className="font-medium text-stone-900 dark:text-stone-100">{formatMAD(o.total)}</span>
+                    <span className="font-medium text-slate-900 dark:text-slate-100">{formatMAD(o.total)}</span>
                   </span>
                 </button>
               </li>

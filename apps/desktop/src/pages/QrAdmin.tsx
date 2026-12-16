@@ -57,7 +57,7 @@ export default function QrAdmin() {
   return (
     <div>
       <PageTitle>Commande par QR code</PageTitle>
-      {error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
+      {error && <p className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
 
       {settings && (
         <Card className="mb-4">
@@ -97,14 +97,14 @@ export default function QrAdmin() {
         <Card className="mb-4 text-center">
           <h2 className="font-semibold">QR code — {issued.label}</h2>
           <img src={issued.dataUrl} alt={`QR code ${issued.label}`} className="mx-auto my-3 h-64 w-64" />
-          <p className="break-all text-xs text-stone-500">{issued.url}</p>
+          <p className="break-all text-xs text-slate-500">{issued.url}</p>
           <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
             Ce code n'est affiché qu'une fois : téléchargez-le ou imprimez-le maintenant.
             Régénérer invalide l'ancien code.
           </p>
           <div className="mt-3 flex justify-center gap-2">
             <a href={issued.dataUrl} download={`qr-${issued.label.replace(/\s+/g, '-').toLowerCase()}.png`}
-              className="rounded-lg bg-amber-600 px-3 py-2 text-sm font-medium text-white hover:bg-amber-700">
+              className="rounded-xl bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">
               Télécharger PNG
             </a>
             <Button variant="secondary" onClick={() => window.print()}>Imprimer</Button>

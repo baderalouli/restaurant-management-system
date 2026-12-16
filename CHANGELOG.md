@@ -6,6 +6,33 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow
 
 ## [Unreleased]
 
+### Changed — Design refresh aligned with the ERP (2026-12-16)
+
+- New visual identity matching Bader's ERP: indigo primary, slate
+  neutrals (stone/amber palette removed; amber kept only for semantic
+  warnings), Inter/system font, `bg-slate-100`, dark `slate-900`
+  sidebar (260px) with SVG icons, `rounded-xl/2xl` cards,
+  `shadow-soft`/`shadow-lift`, ERP-style login/setup (indigo→slate
+  gradient, white `rounded-3xl` card). All emoji removed from the UI;
+  new inline SVG icon set (`components/icons.tsx`) and cloche logo
+  (`components/Logo.tsx`). Dark/light toggle unchanged.
+- Product images: `Product.image_url` (nullable, Alembic
+  `0008_product_image_url`, idempotent + backfills the 9 seed
+  products; seed also sets/refreshes it on re-seed). Local flat SVG
+  illustrations for the 9 seed dishes plus per-category fallbacks in
+  `apps/desktop/public/products/` (no external links). Shown in POS
+  (large touch cards, cart thumbnails, category pills with icons),
+  public QR menu (image cards, big add/quantity buttons) and the
+  Products page (thumbnail + editable image field). Public menu API
+  now returns `image_url`.
+
+> Verified 2026-12-16: Vitest 23 passed; frontend build passed
+> (174 modules, product SVGs copied to `dist/products/`); pytest
+> 68 passed; Alembic `0008_product_image_url` head on fresh SQLite
+> and on a simulated pre-existing DB (column added + seed image
+> backfilled); seed run twice idempotent with images. No visual
+> browser check available in this environment.
+
 ### Added — Milestone 8 partial: hardware, setup wizard, charts, report e-mail, offline POS (verified 2026-12-15)
 
 - Hardware adapters (`app/services/hardware.py`): printer / cash drawer /

@@ -29,13 +29,13 @@ export default function Audit() {
         <Card className="overflow-x-auto p-0">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-stone-200 text-left dark:border-stone-800">
+              <tr className="border-b border-slate-200 text-left dark:border-slate-800">
                 {columns.map((c) => <th key={c} className="p-3">{c}</th>)}
               </tr>
             </thead>
             <tbody>
               {q.data.map((row, i) => (
-                <tr key={row.id ?? i} className="border-b border-stone-100 last:border-0 dark:border-stone-800">
+                <tr key={row.id ?? i} className="border-b border-slate-100 last:border-0 dark:border-slate-800">
                   {columns.map((c) => <td key={c} className="max-w-xs truncate p-3" title={cell(c, row[c])}>{cell(c, row[c])}</td>)}
                 </tr>
               ))}

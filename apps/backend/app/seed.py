@@ -18,9 +18,12 @@ ROLE_PERMS={
 USERS=[("admin","Admin123!","Admin","SUPER_ADMIN"),("manager","Manager123!","Manager","MANAGER"),
 ("cashier","Cashier123!","Cashier","CASHIER"),("waiter","Waiter123!","Waiter","WAITER"),("kitchen","Kitchen123!","Kitchen","KITCHEN"),("stock","Stock123!","Stock","INVENTORY_MANAGER"),("driver","Driver123!","Livreur","DELIVERY_DRIVER")]
 CATS=["Entrées","Plats","Desserts","Boissons"]
-PRODUCTS=[("Salade Marocaine","Entrées","35"),("Harira","Entrées","25"),("Tajine Poulet Citron","Plats","75"),
-("Couscous Royal","Plats","95"),("Brochettes Mixtes","Plats","85"),("Pastilla Poulet","Plats","70"),
-("Cornes de Gazelle","Desserts","30"),("Thé à la Menthe","Boissons","15"),("Jus d'Avocat","Boissons","40")]
+# (nom, catégorie, prix MAD, image locale servie par le frontend)
+PRODUCTS=[("Salade Marocaine","Entrées","35","/products/salade-marocaine.svg"),("Harira","Entrées","25","/products/harira.svg"),
+("Tajine Poulet Citron","Plats","75","/products/tajine-poulet.svg"),("Couscous Royal","Plats","95","/products/couscous-royal.svg"),
+("Brochettes Mixtes","Plats","85","/products/brochettes-mixtes.svg"),("Pastilla Poulet","Plats","70","/products/pastilla-poulet.svg"),
+("Cornes de Gazelle","Desserts","30","/products/cornes-de-gazelle.svg"),("Thé à la Menthe","Boissons","15","/products/the-menthe.svg"),
+("Jus d'Avocat","Boissons","40","/products/jus-avocat.svg")]
 def seed(db=None):
     Base.metadata.create_all(bind=engine)
     own=db is None; db=db or SessionLocal()
@@ -38,9 +41,13 @@ def seed(db=None):
         cats={}
         for c in CATS:
             cat=db.query(Category).filter_by(name=c).first() or Category(name=c); db.add(cat); db.flush(); cats[c]=cat
-        for name,cat,price in PRODUCTS:
-            if not db.query(Product).filter_by(name=name).first():
-                db.add(Product(name=name,category_id=cats[cat].id,price=Decimal(price),tax_rate=Decimal("10"),is_available=True))
+        for name,cat,price,image_url in PRODUCTS:
+            prod=db.query(Product).filter_by(name=name).first()
+            if not prod:
+                db.add(Product(name=name,category_id=cats[cat].id,price=Decimal(price),tax_rate=Decimal("10"),is_available=True,image_url=image_url))
+            elif prod.image_url!=image_url:
+                # Re-seed idempotent : les bases existantes reçoivent l'image.
+                prod.image_url=image_url
         areas={}
         for i,name in enumerate(["Salle principale","Terrasse"]):
             a=db.query(DiningArea).filter_by(name=name).first() or DiningArea(name=name,sort_order=i)

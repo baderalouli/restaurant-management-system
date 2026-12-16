@@ -10,6 +10,9 @@ import {
   type CartLine,
 } from '../lib/qrCart';
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Label, Spinner } from '../components/ui';
+import Logo from '../components/Logo';
+import { Icon } from '../components/icons';
+import { productImageUrl } from '../lib/productImage';
 
 /** Menu public QR : mobile, sans compte. Le serveur valide tout (prix, stock, table). */
 export default function PublicMenu() {
@@ -64,7 +67,7 @@ export default function PublicMenu() {
       <div className="mx-auto max-w-xl p-4">
         <h1 className="mb-3 text-xl font-bold">Menu indisponible</h1>
         <ErrorState error={menuQ.error} />
-        <p className="mt-3 text-sm text-stone-500">
+        <p className="mt-3 text-sm text-slate-500">
           Ce QR code est invalide, expiré ou désactivé. Demandez un nouveau code au personnel.
         </p>
       </div>
@@ -74,9 +77,9 @@ export default function PublicMenu() {
 
   return (
     <div className="mx-auto max-w-xl p-4 pb-24">
-      <header className="mb-4 text-center">
-        <h1 className="text-2xl font-bold">🍽️ {menu.restaurant_name}</h1>
-        <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+      <header className="mb-5 rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-800 to-slate-900 p-5 shadow-lift">
+        <Logo dark name={menu.restaurant_name} subtitle="Menu — commandez depuis votre téléphone" />
+        <p className="mt-3 text-sm text-indigo-100">
           {menu.kind === 'TABLE' ? `Table ${menu.table_name}` : 'Commande à emporter'}
           {menu.requires_staff_confirmation ? ' · confirmation par le personnel' : ' · envoi direct en cuisine'}
         </p>
@@ -84,7 +87,7 @@ export default function PublicMenu() {
 
       {placed && (
         <Card className="mb-4 border-green-300 dark:border-green-800">
-          <h2 className="font-semibold">✅ Commande {placed.order_number} reçue</h2>
+          <h2 className="flex items-center gap-2 font-semibold"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-green-600 text-white"><Icon name="check" className="h-4 w-4" /></span>Commande {placed.order_number} reçue</h2>
           <p className="mt-1"><Badge tone="amber">{STATUS_LABELS[placed.status as OrderStatus] ?? placed.status}</Badge></p>
           <ul className="mt-2 space-y-1 text-sm">
             {placed.items.map((i, idx) => (
@@ -95,7 +98,7 @@ export default function PublicMenu() {
             ))}
           </ul>
           <p className="mt-2 flex justify-between font-bold"><span>Total (taxes incluses)</span><span>{formatMAD(placed.total)}</span></p>
-          <p className="mt-1 text-xs text-stone-500">Gardez cette page ouverte pour suivre votre commande. Paiement au comptoir / à table.</p>
+          <p className="mt-1 text-xs text-slate-500">Gardez cette page ouverte pour suivre votre commande. Paiement au comptoir / à table.</p>
         </Card>
       )}
 
@@ -106,21 +109,30 @@ export default function PublicMenu() {
             {cat.products.map((p) => {
               const line = cart.find((l) => l.productId === p.id);
               return (
-                <Card key={p.id} className="p-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-medium">{p.name}</p>
-                      {p.description && <p className="text-sm text-stone-500">{p.description}</p>}
-                      <p className="text-sm font-semibold">{formatMAD(p.price)}</p>
+                <Card key={p.id} className="p-3 transition hover:shadow-lift">
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={productImageUrl(p.image_url, cat.name)}
+                      alt={p.name}
+                      loading="lazy"
+                      className="h-20 w-20 shrink-0 rounded-2xl object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold leading-snug">{p.name}</p>
+                      {p.description && <p className="text-sm text-slate-500 dark:text-slate-400">{p.description}</p>}
+                      <p className="mt-1 text-base font-bold text-indigo-600 dark:text-indigo-400">{formatMAD(p.price)}</p>
                     </div>
                     {line ? (
-                      <div className="flex items-center gap-2">
-                        <Button variant="secondary" className="px-3 py-1" onClick={() => setCart(setQuantity(cart, p.id, line.quantity - 1))}>−</Button>
-                        <span className="w-6 text-center font-bold">{line.quantity}</span>
-                        <Button variant="secondary" className="px-3 py-1" onClick={() => setCart(setQuantity(cart, p.id, line.quantity + 1))}>+</Button>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Button variant="secondary" className="h-11 w-11 px-0 text-lg" aria-label={`Retirer un ${p.name}`} onClick={() => setCart(setQuantity(cart, p.id, line.quantity - 1))}>−</Button>
+                        <span className="w-6 text-center text-lg font-bold">{line.quantity}</span>
+                        <Button className="h-11 w-11 px-0 text-lg" aria-label={`Ajouter un ${p.name}`} onClick={() => setCart(setQuantity(cart, p.id, line.quantity + 1))}>+</Button>
                       </div>
                     ) : (
-                      <Button onClick={() => setCart(addToCart(cart, p))}>Ajouter</Button>
+                      <Button className="flex shrink-0 items-center gap-1.5 px-4 py-3" onClick={() => setCart(addToCart(cart, p))}>
+                        <Icon name="plus" className="h-4 w-4" />
+                        Ajouter
+                      </Button>
                     )}
                   </div>
                   {line && (
@@ -136,13 +148,13 @@ export default function PublicMenu() {
       {menu.categories.length === 0 && <EmptyState text="Aucun produit disponible pour le moment." />}
 
       {cart.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 border-t border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
+        <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white/95 p-4 shadow-lift backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
           <div className="mx-auto max-w-xl space-y-2">
             <div>
               <Label>Votre nom (optionnel)</Label>
               <Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
             </div>
-            {error && <p className="rounded-lg bg-red-50 p-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
+            {error && <p className="rounded-xl bg-red-50 p-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
             <Button className="w-full py-3 text-base" disabled={orderMut.isPending} onClick={() => orderMut.mutate()}>
               {orderMut.isPending ? 'Envoi…' : `Commander · estimation ${formatMAD(cartEstimate(cart))} (hors taxes)`}
             </Button>

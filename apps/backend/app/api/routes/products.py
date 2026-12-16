@@ -29,6 +29,7 @@ def _check_barcode_free(db,barcode,exclude_id=None):
 def create_product(data:ProductIn,db:Session=Depends(get_db),user=Depends(require_perm("products.manage"))):
     if not db.get(Category,data.category_id): raise HTTPException(422,"Invalid category_id")
     payload=data.model_dump(); payload["barcode"]=(payload.get("barcode") or "").strip() or None
+    payload["image_url"]=(payload.get("image_url") or "").strip() or None
     _check_barcode_free(db,payload["barcode"])
     p=Product(**payload); db.add(p); db.flush(); audit(db,user.id,"product_created","product",p.id,{"name":p.name}); db.commit(); db.refresh(p); return product_out(p)
 @router.get("/products/{pid}")
@@ -44,6 +45,8 @@ def update_product(pid:int,data:ProductUpdate,db:Session=Depends(get_db),user=De
     if "barcode" in updates:
         updates["barcode"]=(updates["barcode"] or "").strip() or None
         _check_barcode_free(db,updates["barcode"],exclude_id=p.id)
+    if "image_url" in updates:
+        updates["image_url"]=(updates["image_url"] or "").strip() or None
     for k,v in updates.items(): setattr(p,k,v)
     audit(db,user.id,"product_updated","product",p.id,{}); db.commit(); db.refresh(p); return product_out(p)
 @router.delete("/products/{pid}")

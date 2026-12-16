@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError, publicApi } from '../api/client';
-import { Button, Card, ErrorState, Input, Label, Spinner } from '../components/ui';
+import { Button, ErrorState, Input, Label, Spinner } from '../components/ui';
+import Logo from '../components/Logo';
 
 const STEPS = ['Restaurant', 'Compte administrateur', 'Confirmation'];
 
@@ -69,18 +70,18 @@ export default function Setup() {
   }
 
   return (
-    <div className="flex h-full items-start justify-center overflow-y-auto p-4">
-      <Card className="w-full max-w-lg">
-        <h1 className="text-xl font-bold">🍽️ Première installation</h1>
+    <div className="flex h-full items-start justify-center overflow-y-auto bg-gradient-to-br from-indigo-600 via-indigo-800 to-slate-900 p-4 py-8">
+      <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-lift dark:bg-slate-900">
+        <Logo name="Première installation" subtitle="Configurez votre restaurant et le compte administrateur." />
         {statusQ.isPending && <Spinner text="Vérification de l'installation…" />}
         {statusQ.isError && <ErrorState error={statusQ.error} onRetry={() => statusQ.refetch()} />}
         {statusQ.data && !statusQ.data.needs_setup && (
           <div className="mt-4 space-y-3 text-sm">
-            <p className="rounded-lg bg-green-50 p-3 text-green-800 dark:bg-green-950 dark:text-green-200">
+            <p className="rounded-xl bg-green-50 p-3 text-green-800 dark:bg-green-950 dark:text-green-200">
               Le système est déjà configuré
               {statusQ.data.restaurant?.name ? <> pour <strong>{statusQ.data.restaurant.name}</strong></> : ''}.
             </p>
-            <Link to="/login" className="inline-block rounded-lg bg-amber-600 px-3 py-2 font-medium text-white hover:bg-amber-700">
+            <Link to="/login" className="inline-block rounded-xl bg-indigo-600 px-3 py-2 font-medium text-white hover:bg-indigo-700">
               Aller à la connexion
             </Link>
           </div>
@@ -93,10 +94,10 @@ export default function Setup() {
                   key={label}
                   className={`rounded-full px-2 py-1 font-medium ${
                     i === step
-                      ? 'bg-amber-600 text-white'
+                      ? 'bg-indigo-600 text-white'
                       : i < step
                         ? 'bg-green-100 text-green-900 dark:bg-green-900 dark:text-green-100'
-                        : 'bg-stone-200 text-stone-700 dark:bg-stone-800 dark:text-stone-300'
+                        : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                   }`}
                 >
                   {i + 1}. {label}
@@ -151,20 +152,20 @@ export default function Setup() {
                 </>
               )}
               {step === 2 && (
-                <dl className="space-y-2 rounded-lg bg-stone-100 p-3 text-sm dark:bg-stone-800">
-                  <div className="flex justify-between"><dt className="text-stone-500 dark:text-stone-400">Restaurant</dt><dd className="font-medium">{restaurant.name}</dd></div>
-                  {restaurant.address && <div className="flex justify-between"><dt className="text-stone-500 dark:text-stone-400">Adresse</dt><dd>{restaurant.address}</dd></div>}
-                  {restaurant.phone && <div className="flex justify-between"><dt className="text-stone-500 dark:text-stone-400">Téléphone</dt><dd>{restaurant.phone}</dd></div>}
-                  {restaurant.email && <div className="flex justify-between"><dt className="text-stone-500 dark:text-stone-400">E-mail</dt><dd>{restaurant.email}</dd></div>}
-                  <div className="flex justify-between"><dt className="text-stone-500 dark:text-stone-400">Devise</dt><dd>{restaurant.currency || 'MAD'}</dd></div>
-                  <div className="flex justify-between"><dt className="text-stone-500 dark:text-stone-400">Administrateur</dt><dd className="font-medium">{admin.full_name} ({admin.username})</dd></div>
-                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                <dl className="space-y-2 rounded-xl bg-slate-100 p-3 text-sm dark:bg-slate-800">
+                  <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">Restaurant</dt><dd className="font-medium">{restaurant.name}</dd></div>
+                  {restaurant.address && <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">Adresse</dt><dd>{restaurant.address}</dd></div>}
+                  {restaurant.phone && <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">Téléphone</dt><dd>{restaurant.phone}</dd></div>}
+                  {restaurant.email && <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">E-mail</dt><dd>{restaurant.email}</dd></div>}
+                  <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">Devise</dt><dd>{restaurant.currency || 'MAD'}</dd></div>
+                  <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">Administrateur</dt><dd className="font-medium">{admin.full_name} ({admin.username})</dd></div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Le compte administrateur créé ici servira à la première connexion. Notez le mot de passe en lieu sûr.
                   </p>
                 </dl>
               )}
               {error && (
-                <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">
+                <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">
                   {error}{' '}
                   {error.includes('déjà installé') && <Link to="/login" className="font-medium underline">Se connecter</Link>}
                 </p>
@@ -182,7 +183,7 @@ export default function Setup() {
             </form>
           </>
         )}
-      </Card>
+      </div>
     </div>
   );
 }

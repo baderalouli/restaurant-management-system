@@ -44,7 +44,7 @@ export default function Notifications() {
         </div>
       </div>
       {scanMut.isSuccess && (
-        <p className="mb-4 text-sm text-stone-500 dark:text-stone-400">
+        <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
           Vérification terminée : {scanMut.data.reservation_reminders_created} rappel(s)
           de réservation, {scanMut.data.low_stock_created} alerte(s) de stock.
         </p>
@@ -86,25 +86,25 @@ export default function Notifications() {
               </span>
             </div>
             <p className="mt-1 text-sm">{n.message}</p>
-            <p className="mt-1 text-xs text-stone-500">{formatDateTime(n.created_at)}</p>
+            <p className="mt-1 text-xs text-slate-500">{formatDateTime(n.created_at)}</p>
             <div className="mt-2 flex gap-2">
               {n.order_id && (
-                <Link to="/commandes" className="rounded-lg bg-amber-600 px-3 py-2 text-sm font-medium text-white hover:bg-amber-700">
+                <Link to="/commandes" className="rounded-xl bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">
                   Voir les commandes
                 </Link>
               )}
               {n.entity_type === 'ingredient' && (
-                <Link to="/stock" className="rounded-lg bg-amber-600 px-3 py-2 text-sm font-medium text-white hover:bg-amber-700">
+                <Link to="/stock" className="rounded-xl bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">
                   Voir le stock
                 </Link>
               )}
               {n.entity_type === 'reservation' && (
-                <Link to="/reservations" className="rounded-lg bg-amber-600 px-3 py-2 text-sm font-medium text-white hover:bg-amber-700">
+                <Link to="/reservations" className="rounded-xl bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">
                   Voir les réservations
                 </Link>
               )}
               {n.entity_type === 'backup' && hasPermission('backups.view') && (
-                <Link to="/sauvegardes" className="rounded-lg bg-amber-600 px-3 py-2 text-sm font-medium text-white hover:bg-amber-700">
+                <Link to="/sauvegardes" className="rounded-xl bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">
                   Voir les sauvegardes
                 </Link>
               )}

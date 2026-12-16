@@ -52,7 +52,7 @@ export default function Tables() {
   return (
     <div>
       <PageTitle>Plan de salle — Tables</PageTitle>
-      {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
+      {error && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
 
       {canManage && (
         <Card className="mb-4">
@@ -111,7 +111,7 @@ export default function Tables() {
                     <p className="text-lg font-bold">{t.name}</p>
                     <Badge tone={TONE[t.status]}>{TABLE_STATUS_LABELS[t.status]}</Badge>
                   </div>
-                  <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                     {t.capacity} personnes · Serveur : {staffName(t.waiter_id)}
                     {t.active_order_id && <> · Commande #{t.active_order_id} en cours</>}
                   </p>

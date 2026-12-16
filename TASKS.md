@@ -252,6 +252,17 @@ milestone begins; see `DEVELOPMENT_PLAN.md` for sequencing.
 > charts data → report e-mail SIMULATED with .eml in outbox.
 > No real printer/SMTP/Docker/PostgreSQL/Windows build executed here.
 
+### Design refresh (2026-12-16)
+
+- [x] ERP-aligned design: indigo/slate palette, Inter/system, dark
+      slate-900 sidebar with SVG icons, rounded-2xl cards,
+      shadow-soft/lift, gradient login/setup, cloche logo, no emoji
+- [x] Product images end-to-end: `image_url` column + Alembic 0008
+      (idempotent, seed backfill), local SVG illustrations (9 dishes
+      + category fallbacks), POS/menu public/Products display
+- [x] Verified: Vitest 23, build OK (174 modules), pytest 68,
+      alembic 0008 fresh + upgrade-from-existing SQLite, seed ×2
+
 ### Cross-cutting (every milestone)
 
 - [ ] RBAC + audit on every new endpoint; negative tests

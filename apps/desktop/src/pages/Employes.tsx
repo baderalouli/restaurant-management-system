@@ -135,7 +135,7 @@ export default function Employes() {
   return (
     <div>
       <PageTitle>Employés</PageTitle>
-      {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
+      {error && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
 
       {!form && (
         <Button className="mb-4" onClick={() => setForm({ ...EMPTY_EMPLOYEE })}>Nouvel employé</Button>
@@ -210,7 +210,7 @@ export default function Employes() {
       {rolesForm && canManageUsers && (
         <Card className="mb-4">
           <h2 className="mb-2 text-lg font-bold">Rôles de {rolesForm.employee.full_name}</h2>
-          <p className="mb-3 text-sm text-stone-500 dark:text-stone-400">
+          <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">
             Rôles actuels : {rolesForm.employee.roles.length > 0 ? rolesForm.employee.roles.join(', ') : 'aucun'}.
             Saisissez la nouvelle liste, séparée par des virgules (vide = aucun rôle).
           </p>
@@ -236,24 +236,24 @@ export default function Employes() {
         <Card className="mb-6 overflow-x-auto p-0">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-stone-200 text-left dark:border-stone-800">
+              <tr className="border-b border-slate-200 text-left dark:border-slate-800">
                 <th className="p-3">Employé</th><th className="p-3">Poste</th><th className="p-3">Embauche</th>
                 <th className="p-3">Salaire de base</th><th className="p-3">Compte / rôles</th><th className="p-3">Actions</th>
               </tr>
             </thead>
             <tbody>
               {employees.map((emp) => (
-                <tr key={emp.id} className="border-b border-stone-100 align-top last:border-0 dark:border-stone-800">
+                <tr key={emp.id} className="border-b border-slate-100 align-top last:border-0 dark:border-slate-800">
                   <td className="p-3 font-medium">{emp.full_name}
                     {!emp.is_active && <> <Badge tone="red">Inactif</Badge></>}
-                    <span className="block text-xs font-normal text-stone-500 dark:text-stone-400">
+                    <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">
                       {[emp.phone, emp.email].filter(Boolean).join(' · ') || '—'}
                     </span></td>
                   <td className="p-3">{emp.position ?? '—'}</td>
                   <td className="p-3">{formatDate(emp.hire_date)}</td>
                   <td className="p-3">{formatMAD(emp.base_salary)}</td>
                   <td className="p-3">
-                    {emp.username ? <span className="block">{emp.username}</span> : <span className="block text-stone-500">Sans compte</span>}
+                    {emp.username ? <span className="block">{emp.username}</span> : <span className="block text-slate-500">Sans compte</span>}
                     <span className="flex flex-wrap gap-1">
                       {emp.roles.map((r) => <Badge key={r} tone="blue">{r}</Badge>)}
                     </span></td>
@@ -345,17 +345,17 @@ export default function Employes() {
             <Card className="overflow-x-auto p-0">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-stone-200 text-left dark:border-stone-800">
+                  <tr className="border-b border-slate-200 text-left dark:border-slate-800">
                     <th className="p-3">Employé</th><th className="p-3">Début</th><th className="p-3">Fin</th>
                     <th className="p-3">Statut</th><th className="p-3">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {shiftsQ.data.map((s) => (
-                    <tr key={s.id} className="border-b border-stone-100 align-top last:border-0 dark:border-stone-800">
+                    <tr key={s.id} className="border-b border-slate-100 align-top last:border-0 dark:border-slate-800">
                       <td className="p-3 font-medium">{s.employee_name ?? `Employé n°${s.employee_id}`}
-                        {s.role_label && <span className="block text-xs font-normal text-stone-500 dark:text-stone-400">{s.role_label}</span>}
-                        {s.notes && <span className="block text-xs font-normal text-stone-500 dark:text-stone-400">{s.notes}</span>}</td>
+                        {s.role_label && <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">{s.role_label}</span>}
+                        {s.notes && <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">{s.notes}</span>}</td>
                       <td className="p-3">{formatDateTime(s.starts_at)}</td>
                       <td className="p-3">{formatDateTime(s.ends_at)}</td>
                       <td className="p-3">
@@ -369,7 +369,7 @@ export default function Employes() {
                                   onClick={() => cancelShiftMut.mutate(s)}>
                             Annuler
                           </Button>
-                        ) : <span className="text-xs text-stone-500">—</span>}
+                        ) : <span className="text-xs text-slate-500">—</span>}
                       </td>
                     </tr>
                   ))}
@@ -383,7 +383,7 @@ export default function Employes() {
           <h2 className="mb-3 text-lg font-bold">Pointage (présence)</h2>
           <Card className="mb-4">
             {employeeFilter === '' ? (
-              <p className="text-sm text-stone-500 dark:text-stone-400">
+              <p className="text-sm text-slate-500 dark:text-slate-400">
                 Sélectionnez un employé ci-dessus pour pointer son entrée ou sa sortie.
               </p>
             ) : (
@@ -407,16 +407,16 @@ export default function Employes() {
             <Card className="overflow-x-auto p-0">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-stone-200 text-left dark:border-stone-800">
+                  <tr className="border-b border-slate-200 text-left dark:border-slate-800">
                     <th className="p-3">Employé</th><th className="p-3">Entrée</th><th className="p-3">Sortie</th>
                     <th className="p-3">Temps travaillé</th>
                   </tr>
                 </thead>
                 <tbody>
                   {attendanceQ.data.map((a) => (
-                    <tr key={a.id} className="border-b border-stone-100 align-top last:border-0 dark:border-stone-800">
+                    <tr key={a.id} className="border-b border-slate-100 align-top last:border-0 dark:border-slate-800">
                       <td className="p-3 font-medium">{a.employee_name ?? `Employé n°${a.employee_id}`}
-                        {a.notes && <span className="block text-xs font-normal text-stone-500 dark:text-stone-400">{a.notes}</span>}</td>
+                        {a.notes && <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">{a.notes}</span>}</td>
                       <td className="p-3">{formatDateTime(a.clock_in)}</td>
                       <td className="p-3">{a.clock_out ? formatDateTime(a.clock_out) : <Badge tone="green">Présent</Badge>}</td>
                       <td className="p-3">{workedText(a.worked_minutes)}</td>

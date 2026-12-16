@@ -45,7 +45,7 @@ export default function Reservations() {
   return (
     <div>
       <PageTitle>Réservations</PageTitle>
-      {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
+      {error && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
 
       {canManage && !form && (
         <Button className="mb-4" onClick={() => setForm({ customer_name: '', phone: '', party_size: '2',
@@ -93,7 +93,7 @@ export default function Reservations() {
         <Card className="overflow-x-auto p-0">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-stone-200 text-left dark:border-stone-800">
+              <tr className="border-b border-slate-200 text-left dark:border-slate-800">
                 <th className="p-3">Client</th><th className="p-3">Personnes</th><th className="p-3">Table</th>
                 <th className="p-3">Début</th><th className="p-3">Fin</th><th className="p-3">Statut</th>
                 {canManage && <th className="p-3">Actions</th>}
@@ -101,9 +101,9 @@ export default function Reservations() {
             </thead>
             <tbody>
               {reservationsQ.data.map((r) => (
-                <tr key={r.id} className="border-b border-stone-100 last:border-0 dark:border-stone-800">
+                <tr key={r.id} className="border-b border-slate-100 last:border-0 dark:border-slate-800">
                   <td className="p-3 font-medium">{r.customer_name}
-                    {r.phone && <span className="block text-xs text-stone-500">{r.phone}</span>}</td>
+                    {r.phone && <span className="block text-xs text-slate-500">{r.phone}</span>}</td>
                   <td className="p-3">{r.party_size}</td>
                   <td className="p-3">{r.table_name ?? '—'}</td>
                   <td className="p-3">{formatDateTime(r.starts_at)}</td>

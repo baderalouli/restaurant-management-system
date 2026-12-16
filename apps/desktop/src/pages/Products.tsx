@@ -5,6 +5,7 @@ import type { Product } from '../api/types';
 import { useAuth } from '../stores/auth';
 import { formatMAD } from '../lib/format';
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Label, PageTitle, Select, Spinner } from '../components/ui';
+import { productImageUrl } from '../lib/productImage';
 
 interface FormState {
   id: number | null;
@@ -13,9 +14,10 @@ interface FormState {
   price: string;
   tax_rate: string;
   description: string;
+  image_url: string;
   is_available: boolean;
 }
-const EMPTY: FormState = { id: null, name: '', category_id: '', price: '', tax_rate: '10', description: '', is_available: true };
+const EMPTY: FormState = { id: null, name: '', category_id: '', price: '', tax_rate: '10', description: '', image_url: '', is_available: true };
 
 export default function Products() {
   const queryClient = useQueryClient();
@@ -45,6 +47,7 @@ export default function Products() {
         price: f.price,
         tax_rate: Number(f.tax_rate),
         description: f.description.trim() || null,
+        image_url: f.image_url.trim() || null,
         is_available: f.is_available,
       };
       return f.id === null ? api.createProduct(payload) : api.updateProduct(f.id, payload);
@@ -56,7 +59,8 @@ export default function Products() {
     mutationFn: (p: Product) =>
       api.updateProduct(p.id, {
         name: p.name, category_id: p.category_id, price: p.price,
-        tax_rate: p.tax_rate, description: p.description, is_available: !p.is_available,
+        tax_rate: p.tax_rate, description: p.description, image_url: p.image_url ?? null,
+        is_available: !p.is_available,
       }),
     onSuccess: onOk,
     onError,
@@ -76,6 +80,7 @@ export default function Products() {
     setForm({
       id: p.id, name: p.name, category_id: p.category_id === null ? '' : String(p.category_id),
       price: String(p.price), tax_rate: String(p.tax_rate), description: p.description ?? '',
+      image_url: p.image_url ?? '',
       is_available: p.is_available,
     });
   }
@@ -88,11 +93,11 @@ export default function Products() {
     <div>
       <PageTitle>Produits</PageTitle>
       {!canManage && (
-        <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+        <p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
           Lecture seule : la permission <strong>products.manage</strong> est requise pour créer, modifier ou supprimer des produits.
         </p>
       )}
-      {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
+      {error && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Input placeholder="Rechercher un produit…" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-xs" />
@@ -140,6 +145,24 @@ export default function Products() {
               <Label>Description</Label>
               <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
             </div>
+            <div className="md:col-span-2">
+              <Label>Image (chemin local ou URL, optionnel)</Label>
+              <div className="flex items-center gap-3">
+                <img
+                  src={productImageUrl(form.image_url || null, categoryName(form.category_id === '' ? null : Number(form.category_id)))}
+                  alt=""
+                  className="h-14 w-14 shrink-0 rounded-xl object-cover shadow-soft"
+                />
+                <Input
+                  value={form.image_url}
+                  onChange={(e) => setForm({ ...form, image_url: e.target.value })}
+                  placeholder="/products/tajine-poulet.svg"
+                />
+              </div>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Vide = illustration par défaut de la catégorie.
+              </p>
+            </div>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={form.is_available} onChange={(e) => setForm({ ...form, is_available: e.target.checked })} />
               Disponible à la vente
@@ -169,15 +192,23 @@ export default function Products() {
         <Card className="overflow-x-auto p-0">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-stone-200 text-left dark:border-stone-800">
-                <th className="p-3">Nom</th><th className="p-3">Catégorie</th><th className="p-3">Prix</th>
+              <tr className="border-b border-slate-200 text-left dark:border-slate-800">
+                <th className="p-3">Image</th><th className="p-3">Nom</th><th className="p-3">Catégorie</th><th className="p-3">Prix</th>
                 <th className="p-3">Taxe</th><th className="p-3">Disponibilité</th>
                 {canManage && <th className="p-3">Actions</th>}
               </tr>
             </thead>
             <tbody>
               {productsQ.data.map((p) => (
-                <tr key={p.id} className="border-b border-stone-100 last:border-0 dark:border-stone-800">
+                <tr key={p.id} className="border-b border-slate-100 last:border-0 dark:border-slate-800">
+                  <td className="p-3">
+                    <img
+                      src={productImageUrl(p.image_url, categoryName(p.category_id))}
+                      alt={p.name}
+                      loading="lazy"
+                      className="h-12 w-12 rounded-xl object-cover shadow-soft"
+                    />
+                  </td>
                   <td className="p-3 font-medium">{p.name}</td>
                   <td className="p-3">{categoryName(p.category_id)}</td>
                   <td className="p-3">{formatMAD(p.price)}</td>

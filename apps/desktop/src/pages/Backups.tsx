@@ -79,7 +79,7 @@ export default function Backups() {
         <PageTitle>Sauvegardes</PageTitle>
         <div className="flex gap-2">
           {canRestore && (
-            <label className="cursor-pointer rounded-lg bg-stone-200 px-3 py-2 text-sm font-medium text-stone-900 hover:bg-stone-300 dark:bg-stone-800 dark:text-stone-100 dark:hover:bg-stone-700">
+            <label className="cursor-pointer rounded-xl bg-slate-200 px-3 py-2 text-sm font-medium text-slate-900 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
               {importMut.isPending ? 'Import en cours…' : 'Importer une sauvegarde'}
               <input type="file" accept=".zip,.enc" className="hidden"
                 disabled={importMut.isPending}
@@ -97,7 +97,7 @@ export default function Backups() {
           )}
         </div>
       </div>
-      <p className="mb-4 text-sm text-stone-500 dark:text-stone-400">
+      <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
         Chaque sauvegarde est vérifiée (intégrité + empreinte SHA-256) avant
         d'être marquée réussie. Une restauration crée d'abord une copie de
         sécurité vérifiée de la base actuelle.
@@ -113,7 +113,7 @@ export default function Backups() {
       {settings && canManage && (
         <Card className="mb-4">
           <h2 className="mb-2 font-semibold">Sauvegarde automatique</h2>
-          <p className="mb-3 text-sm text-stone-500 dark:text-stone-400">
+          <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">
             {settings.backup_enabled
               ? `Activée : toutes les ${settings.backup_interval_hours} h, ` +
                 `${settings.backup_retention_count} sauvegardes conservées.`
@@ -173,7 +173,7 @@ export default function Backups() {
                 {b.encrypted && <Badge tone="blue">Chiffrée</Badge>}
               </span>
             </div>
-            <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
               {formatDateTime(b.created_at)} · {formatSize(b.size_bytes)} ·{' '}
               {b.dialect}
               {b.verified_at && ` · vérifiée le ${formatDateTime(b.verified_at)}`}

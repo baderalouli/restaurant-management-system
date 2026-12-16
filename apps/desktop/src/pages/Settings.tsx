@@ -7,12 +7,12 @@ import { Badge, Button, Card, EmptyState, ErrorState, Input, Label, PageTitle, S
 import type { HardwareConfig, PrintJob, RestaurantProfile } from '../api/types';
 import { formatDateTime } from '../lib/format';
 
-const TEXTAREA_CLS = 'w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-200 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:ring-amber-900';
+const TEXTAREA_CLS = 'w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:ring-indigo-900';
 
 function Msg({ msg }: { msg: { ok: boolean; text: string } | null }) {
   if (!msg) return null;
   return (
-    <p role="alert" className={`rounded-lg p-3 text-sm ${msg.ok ? 'bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-200' : 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200'}`}>
+    <p role="alert" className={`rounded-xl p-3 text-sm ${msg.ok ? 'bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-200' : 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200'}`}>
       {msg.text}
     </p>
   );
@@ -107,7 +107,7 @@ function HardwareSection({ canPrint, canManage }: { canPrint: boolean; canManage
   const st = statusQ.data;
   const printerLine = (label: string, p?: { host: string | null; port: number | null; configured: boolean }) => (
     <div className="flex justify-between">
-      <dt className="text-stone-500 dark:text-stone-400">{label}</dt>
+      <dt className="text-slate-500 dark:text-slate-400">{label}</dt>
       <dd className="font-medium">{p?.configured ? `${p.host ?? ''}:${p.port ?? ''}` : 'Non configurée'}</dd>
     </div>
   );
@@ -120,17 +120,17 @@ function HardwareSection({ canPrint, canManage }: { canPrint: boolean; canManage
       {st && (
         <>
           {st.mode === 'simulated' && (
-            <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200" role="status">
+            <p className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200" role="status">
               Simulation — aucun ticket réel imprimé. Les impressions sont enregistrées comme tâches simulées.
             </p>
           )}
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between">
-              <dt className="text-stone-500 dark:text-stone-400">Mode</dt>
+              <dt className="text-slate-500 dark:text-slate-400">Mode</dt>
               <dd>{st.mode === 'simulated' ? <Badge tone="amber">Simulation</Badge> : <Badge tone="green">Réseau</Badge>}</dd>
             </div>
-            <div className="flex justify-between"><dt className="text-stone-500 dark:text-stone-400">Largeur papier</dt><dd className="font-medium">{st.paper_width_mm} mm</dd></div>
-            <div className="flex justify-between"><dt className="text-stone-500 dark:text-stone-400">Tiroir-caisse</dt><dd className="font-medium">{st.cash_drawer_enabled ? 'Activé' : 'Désactivé'}</dd></div>
+            <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">Largeur papier</dt><dd className="font-medium">{st.paper_width_mm} mm</dd></div>
+            <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">Tiroir-caisse</dt><dd className="font-medium">{st.cash_drawer_enabled ? 'Activé' : 'Désactivé'}</dd></div>
             {printerLine('Imprimante caisse', st.receipt_printer)}
             {printerLine('Imprimante cuisine', st.kitchen_printer)}
           </dl>
@@ -156,13 +156,13 @@ function HardwareSection({ canPrint, canManage }: { canPrint: boolean; canManage
           {st.recent_jobs.length === 0 ? (
             <EmptyState text="Aucune tâche d'impression pour le moment." />
           ) : (
-            <ul className="divide-y divide-stone-200 text-sm dark:divide-stone-800">
+            <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-800">
               {st.recent_jobs.map((job) => (
                 <li key={job.id} className="flex flex-wrap items-center gap-2 py-2">
                   <span className="font-medium">#{job.id} {job.kind}</span>
                   <Badge>{job.target}</Badge>
                   {jobStatusBadge(job)}
-                  <span className="text-stone-500 dark:text-stone-400">{formatDateTime(job.created_at)}</span>
+                  <span className="text-slate-500 dark:text-slate-400">{formatDateTime(job.created_at)}</span>
                   {job.error && <span className="text-red-700 dark:text-red-300">{job.error}</span>}
                 </li>
               ))}
@@ -171,7 +171,7 @@ function HardwareSection({ canPrint, canManage }: { canPrint: boolean; canManage
         </>
       )}
       {canManage && (
-        <div className="mt-4 border-t border-stone-200 pt-4 dark:border-stone-800">
+        <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
           <h3 className="mb-3 text-sm font-semibold">Configuration</h3>
           {configQ.isPending && <Spinner />}
           {configQ.isError && <ErrorState error={configQ.error} onRetry={() => configQ.refetch()} />}
@@ -290,7 +290,7 @@ function ReportEmailSection() {
               <Input type="number" min="0" max="23" value={hour} onChange={(e) => setHour(Number(e.target.value))} />
             </div>
           </div>
-          <p className="text-xs text-stone-500 dark:text-stone-400">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Mode d'envoi : {q.data.mode}
             {q.data.last_sent_on ? ` · Dernier envoi : ${q.data.last_sent_on}` : ' · Jamais envoyé'}
           </p>
@@ -355,16 +355,16 @@ export default function Settings() {
           {meQ.isError && <ErrorState error={meQ.error} onRetry={() => meQ.refetch()} />}
           {user && (
             <dl className="space-y-2 text-sm">
-              <div className="flex justify-between"><dt className="text-stone-500 dark:text-stone-400">Nom complet</dt><dd className="font-medium">{user.full_name || '—'}</dd></div>
-              <div className="flex justify-between"><dt className="text-stone-500 dark:text-stone-400">Nom d'utilisateur</dt><dd className="font-medium">{user.username}</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">Nom complet</dt><dd className="font-medium">{user.full_name || '—'}</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-500 dark:text-slate-400">Nom d'utilisateur</dt><dd className="font-medium">{user.username}</dd></div>
               <div>
-                <dt className="mb-1 text-stone-500 dark:text-stone-400">Rôles</dt>
+                <dt className="mb-1 text-slate-500 dark:text-slate-400">Rôles</dt>
                 <dd className="flex flex-wrap gap-1">
                   {user.roles.length === 0 ? '—' : user.roles.map((r) => <Badge key={r} tone="amber">{r}</Badge>)}
                 </dd>
               </div>
               <div>
-                <dt className="mb-1 text-stone-500 dark:text-stone-400">Permissions</dt>
+                <dt className="mb-1 text-slate-500 dark:text-slate-400">Permissions</dt>
                 <dd className="flex flex-wrap gap-1">
                   {user.permissions.length === 0 ? '—' : user.permissions.map((p) => <Badge key={p}>{p}</Badge>)}
                 </dd>
@@ -398,7 +398,7 @@ export default function Settings() {
             {message && (
               <p
                 role="alert"
-                className={`rounded-lg p-3 text-sm ${message.ok ? 'bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-200' : 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200'}`}
+                className={`rounded-xl p-3 text-sm ${message.ok ? 'bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-200' : 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200'}`}
               >
                 {message.text}
               </p>

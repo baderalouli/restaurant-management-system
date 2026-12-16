@@ -162,6 +162,7 @@ def public_menu(token: str, request: Request, db: Session = Depends(get_db)):
         if products:
             categories.append({"id": cat.id, "name": cat.name, "products": [
                 {"id": p.id, "name": p.name, "description": p.description,
+                 "image_url": getattr(p, "image_url", None),
                  "price": money(p.price), "tax_rate": money(p.tax_rate)}
                 for p in products]})
     return {"restaurant_name": app_settings.RESTAURANT_NAME,

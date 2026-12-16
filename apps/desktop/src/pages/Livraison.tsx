@@ -107,7 +107,7 @@ export default function Livraison() {
   return (
     <div>
       <PageTitle>Livraison</PageTitle>
-      {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
+      {error && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Label>Filtrer par statut</Label>
@@ -189,7 +189,7 @@ export default function Livraison() {
         <Card className="mb-6 overflow-x-auto p-0">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-stone-200 text-left dark:border-stone-800">
+              <tr className="border-b border-slate-200 text-left dark:border-slate-800">
                 <th className="p-3">Commande</th><th className="p-3">Client / adresse</th><th className="p-3">Zone</th>
                 <th className="p-3">Livreur</th><th className="p-3">Frais</th><th className="p-3">Statut</th>
                 <th className="p-3">Actions</th>
@@ -201,22 +201,22 @@ export default function Livraison() {
                 const canAssign = d.status === 'PENDING' || d.status === 'ASSIGNED';
                 const chosenDriver = assignDriver[d.id] ?? (d.driver_id !== null ? String(d.driver_id) : '');
                 return (
-                  <tr key={d.id} className="border-b border-stone-100 align-top last:border-0 dark:border-stone-800">
+                  <tr key={d.id} className="border-b border-slate-100 align-top last:border-0 dark:border-slate-800">
                     <td className="p-3 font-medium">{d.order_number ?? `Commande n°${d.order_id}`}
-                      <span className="block text-xs font-normal text-stone-500 dark:text-stone-400">
+                      <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">
                         {formatMAD(d.order_total)}
                         {d.payment_status ? ` · ${paymentStatusLabel(d.payment_status)}` : ''}
                         {d.payment_on_delivery ? ' · paiement à la livraison' : ''}
                       </span>
-                      <span className="block text-xs font-normal text-stone-500 dark:text-stone-400">
+                      <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">
                         Créée le {formatDateTime(d.created_at)}
                         {d.delivered_at ? ` · livrée le ${formatDateTime(d.delivered_at)}` : ''}
                       </span></td>
                     <td className="p-3">{d.customer_name ?? '—'}
-                      <span className="block text-xs text-stone-500 dark:text-stone-400">
+                      <span className="block text-xs text-slate-500 dark:text-slate-400">
                         {[d.address, d.phone].filter(Boolean).join(' · ') || '—'}
                       </span>
-                      {d.notes && <span className="block text-xs text-stone-500 dark:text-stone-400">{d.notes}</span>}</td>
+                      {d.notes && <span className="block text-xs text-slate-500 dark:text-slate-400">{d.notes}</span>}</td>
                     <td className="p-3">{d.zone_name ?? '—'}</td>
                     <td className="p-3">{d.driver_name ?? 'Non assigné'}</td>
                     <td className="p-3">{formatMAD(d.fee)}</td>
@@ -249,7 +249,7 @@ export default function Livraison() {
                             {DELIVERY_TRANSITION_LABELS[s] ?? DELIVERY_STATUS_LABELS[s]}
                           </Button>
                         ))}
-                        {next.length === 0 && !canAssign && <span className="text-xs text-stone-500">—</span>}
+                        {next.length === 0 && !canAssign && <span className="text-xs text-slate-500">—</span>}
                       </div>
                     </td>
                   </tr>
@@ -318,7 +318,7 @@ export default function Livraison() {
         <Card className="overflow-x-auto p-0">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-stone-200 text-left dark:border-stone-800">
+              <tr className="border-b border-slate-200 text-left dark:border-slate-800">
                 <th className="p-3">Zone</th><th className="p-3">Frais</th><th className="p-3">Minimum</th>
                 <th className="p-3">Délai estimé</th><th className="p-3">État</th>
                 {canManageZones && <th className="p-3">Actions</th>}
@@ -326,7 +326,7 @@ export default function Livraison() {
             </thead>
             <tbody>
               {zonesQ.data.map((z) => (
-                <tr key={z.id} className="border-b border-stone-100 last:border-0 dark:border-stone-800">
+                <tr key={z.id} className="border-b border-slate-100 last:border-0 dark:border-slate-800">
                   <td className="p-3 font-medium">{z.name}</td>
                   <td className="p-3">{formatMAD(z.fee)}</td>
                   <td className="p-3">{formatMAD(z.min_order)}</td>

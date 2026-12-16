@@ -27,6 +27,7 @@ export interface Product {
   is_available: boolean;
   description: string | null;
   barcode?: string | null;
+  image_url?: string | null;
 }
 
 export type OrderType = 'DINE_IN' | 'TAKEAWAY' | 'DELIVERY';
@@ -175,6 +176,7 @@ export interface QrTableStatus {
 }
 export interface PublicMenuProduct {
   id: number; name: string; description: string | null; price: string; tax_rate: string;
+  image_url?: string | null;
 }
 export interface PublicMenu {
   restaurant_name: string; currency: string; kind: string; table_name: string | null;

@@ -62,13 +62,13 @@ export default function Inventory() {
   return (
     <div>
       <PageTitle>Stock / Inventaire</PageTitle>
-      {error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
+      {error && <p className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
-        <Card><p className="text-sm text-stone-500">Alertes stock bas</p>
+        <Card><p className="text-sm text-slate-500">Alertes stock bas</p>
           <p className="text-2xl font-bold">{alertsQ.data?.count ?? '—'}</p></Card>
-        <Card><p className="text-sm text-stone-500">Valeur du stock</p>
+        <Card><p className="text-sm text-slate-500">Valeur du stock</p>
           <p className="text-2xl font-bold">{valuationQ.data ? formatMAD(valuationQ.data.total_value) : '—'}</p></Card>
-        <Card><p className="text-sm text-stone-500">Ingrédients</p>
+        <Card><p className="text-sm text-slate-500">Ingrédients</p>
           <p className="text-2xl font-bold">{ingredientsQ.data?.length ?? '—'}</p></Card>
       </div>
 
@@ -147,11 +147,11 @@ export default function Inventory() {
         {movementsQ.data && movementsQ.data.length === 0 && <EmptyState text="Aucun mouvement." />}
         <ul className="space-y-1 text-sm">
           {(movementsQ.data ?? []).map((m) => (
-            <li key={m.id} className="flex flex-wrap justify-between gap-2 border-b border-stone-100 py-1 dark:border-stone-800">
+            <li key={m.id} className="flex flex-wrap justify-between gap-2 border-b border-slate-100 py-1 dark:border-slate-800">
               <span>{m.ingredient_name} — {MOVEMENT_LABELS[m.movement_type] ?? m.movement_type}
                 {m.reason ? ` (${m.reason})` : ''}</span>
               <span>{Number(m.quantity_delta) > 0 ? '+' : ''}{m.quantity_delta} {m.unit} → {m.quantity_after} {m.unit}
-                <span className="ml-2 text-stone-500">{formatDateTime(m.created_at)}</span></span>
+                <span className="ml-2 text-slate-500">{formatDateTime(m.created_at)}</span></span>
             </li>
           ))}
         </ul>

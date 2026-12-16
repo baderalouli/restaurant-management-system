@@ -12,7 +12,7 @@ function toDateInput(d: Date): string {
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
     <Card>
-      <p className="text-sm text-stone-500 dark:text-stone-400">{label}</p>
+      <p className="text-sm text-slate-500 dark:text-slate-400">{label}</p>
       <p className="mt-1 text-xl font-bold">{value}</p>
     </Card>
   );
@@ -30,7 +30,7 @@ function ReportTable({ title, head, children, empty }: {
         <Card className="overflow-x-auto p-0">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-stone-200 text-left dark:border-stone-800">
+              <tr className="border-b border-slate-200 text-left dark:border-slate-800">
                 {head.map((h) => <th key={h} className="p-3">{h}</th>)}
               </tr>
             </thead>
@@ -42,7 +42,7 @@ function ReportTable({ title, head, children, empty }: {
   );
 }
 
-const rowCls = 'border-b border-stone-100 last:border-0 dark:border-stone-800';
+const rowCls = 'border-b border-slate-100 last:border-0 dark:border-slate-800';
 
 export default function Rapports() {
   const today = new Date();
@@ -81,7 +81,7 @@ export default function Rapports() {
   return (
     <div>
       <PageTitle>Rapports</PageTitle>
-      {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
+      {error && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
 
       <Card className="mb-4">
         <form onSubmit={onApply} className="flex flex-wrap items-end gap-2">
@@ -110,7 +110,7 @@ export default function Rapports() {
             La date de début doit être antérieure ou égale à la date de fin.
           </p>
         )}
-        <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
           Période affichée : du {formatDate(range.date_from)} au {formatDate(range.date_to)}.
         </p>
       </Card>

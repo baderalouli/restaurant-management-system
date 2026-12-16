@@ -3,8 +3,25 @@
 /* Dark mode piloté par la classe .dark sur <html> (bascule manuelle). */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Design aligné sur l'ERP de Bader : indigo primaire, neutres slate,
+   Inter/system, ombres soft/lift. */
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --shadow-soft: 0 1px 3px rgb(15 23 42 / 0.06), 0 8px 24px -8px rgb(15 23 42 / 0.10);
+  --shadow-lift: 0 4px 12px rgb(15 23 42 / 0.08), 0 16px 32px -12px rgb(15 23 42 / 0.16);
+}
+
 html, body, #root { height: 100%; }
-body { @apply bg-stone-100 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100; }
+body { @apply bg-slate-100 font-sans text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-100; }
+
+/* Barre de défilement discrète pour la sidebar (comme l'ERP). */
+.sidebar-scroll::-webkit-scrollbar { width: 6px; }
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgb(51 65 85 / 0.8);
+  border-radius: 9999px;
+}
+.sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
 
 /* Impression du reçu uniquement */
 @media print {

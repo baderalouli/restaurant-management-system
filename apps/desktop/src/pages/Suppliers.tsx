@@ -73,7 +73,7 @@ export default function Suppliers() {
   return (
     <div>
       <PageTitle>Fournisseurs &amp; achats</PageTitle>
-      {error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
+      {error && <p className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
 
       <h2 className="mb-2 text-lg font-semibold">Fournisseurs</h2>
       {suppliersQ.isPending && <Spinner />}
@@ -159,7 +159,7 @@ export default function Suppliers() {
                 {PO_STATUS[po.status] ?? po.status}
               </Badge>
             </div>
-            <p className="mt-1 text-sm text-stone-500">{formatDateTime(po.created_at)} · Total : <strong>{formatMAD(po.total)}</strong></p>
+            <p className="mt-1 text-sm text-slate-500">{formatDateTime(po.created_at)} · Total : <strong>{formatMAD(po.total)}</strong></p>
             <ul className="mt-2 space-y-1 text-sm">
               {po.items.map((it) => (
                 <li key={it.id} className="flex justify-between">
@@ -182,7 +182,7 @@ export default function Suppliers() {
               </div>
             )}
             {receiveFor?.id === po.id && (
-              <div className="mt-3 border-t border-stone-100 pt-3 dark:border-stone-800">
+              <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800">
                 <h4 className="mb-2 font-medium">Quantités reçues (la réception met le stock à jour)</h4>
                 <div className="space-y-2">
                   {po.items.map((it) => (

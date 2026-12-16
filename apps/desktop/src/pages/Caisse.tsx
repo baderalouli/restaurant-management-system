@@ -37,8 +37,8 @@ function SummaryGrid({ s }: { s: CashSession }) {
   return (
     <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
       {rows.map(([k, v]) => (
-        <div key={k} className="flex justify-between border-b border-stone-100 py-1 dark:border-stone-800">
-          <dt className="text-stone-500 dark:text-stone-400">{k}</dt><dd className="font-medium">{v}</dd>
+        <div key={k} className="flex justify-between border-b border-slate-100 py-1 dark:border-slate-800">
+          <dt className="text-slate-500 dark:text-slate-400">{k}</dt><dd className="font-medium">{v}</dd>
         </div>
       ))}
     </dl>
@@ -47,7 +47,7 @@ function SummaryGrid({ s }: { s: CashSession }) {
 
 function ZReportView({ report }: { report: ZReport }) {
   return (
-    <div className="print-area rounded-lg border border-dashed border-stone-400 p-4 text-sm dark:border-stone-600">
+    <div className="print-area rounded-xl border border-dashed border-slate-400 p-4 text-sm dark:border-slate-600">
       <p className="text-center font-bold">Restaurant Manager</p>
       <p className="text-center">Rapport Z — Session de caisse n°{report.id}</p>
       <p className="text-center">
@@ -141,7 +141,7 @@ export default function Caisse() {
   return (
     <div>
       <PageTitle>Caisse</PageTitle>
-      {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
+      {error && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{error}</p>}
 
       {currentQ.isPending && <Spinner />}
       {currentQ.isError && <ErrorState error={currentQ.error} onRetry={() => currentQ.refetch()} />}
@@ -149,7 +149,7 @@ export default function Caisse() {
       {currentQ.data === null && (
         <Card className="mb-4">
           <h2 className="mb-1 text-lg font-bold">Aucune session de caisse ouverte</h2>
-          <p className="mb-3 text-sm text-stone-500 dark:text-stone-400">
+          <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">
             Ouvrez une session avec le fond de caisse pour commencer à encaisser.
           </p>
           <form onSubmit={onOpen} className="flex flex-wrap items-end gap-2">
@@ -176,14 +176,14 @@ export default function Caisse() {
             <h2 className="text-lg font-bold">Session en cours n°{current.id}</h2>
             {statusBadge(current.status)}
           </div>
-          <p className="mt-1 mb-3 text-sm text-stone-500 dark:text-stone-400">
+          <p className="mt-1 mb-3 text-sm text-slate-500 dark:text-slate-400">
             Ouverte le {formatDateTime(current.opened_at)}
             {current.opened_by_name ? ` par ${current.opened_by_name}` : ''}
             {current.notes ? ` · ${current.notes}` : ''}
           </p>
           <SummaryGrid s={current} />
 
-            <div className="mt-4 grid gap-4 border-t border-stone-200 pt-4 dark:border-stone-800 lg:grid-cols-2">
+            <div className="mt-4 grid gap-4 border-t border-slate-200 pt-4 dark:border-slate-800 lg:grid-cols-2">
               <form onSubmit={onMovement}>
                 <h3 className="mb-2 text-sm font-semibold">Mouvement de caisse</h3>
                 <div className="flex flex-wrap items-end gap-2">
@@ -292,7 +292,7 @@ export default function Caisse() {
         <Card className="overflow-x-auto p-0">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-stone-200 text-left dark:border-stone-800">
+              <tr className="border-b border-slate-200 text-left dark:border-slate-800">
                 <th className="p-3">Session</th><th className="p-3">Statut</th><th className="p-3">Ouverture</th>
                 <th className="p-3">Fermeture</th><th className="p-3">Fond initial</th><th className="p-3">Ventes espèces</th>
                 <th className="p-3">Attendu</th><th className="p-3">Compté</th><th className="p-3">Écart</th>
@@ -301,9 +301,9 @@ export default function Caisse() {
             </thead>
             <tbody>
               {historyQ.data.map((s) => (
-                <tr key={s.id} className="border-b border-stone-100 last:border-0 dark:border-stone-800">
+                <tr key={s.id} className="border-b border-slate-100 last:border-0 dark:border-slate-800">
                   <td className="p-3 font-medium">n°{s.id}
-                    {s.opened_by_name && <span className="block text-xs text-stone-500">{s.opened_by_name}</span>}</td>
+                    {s.opened_by_name && <span className="block text-xs text-slate-500">{s.opened_by_name}</span>}</td>
                   <td className="p-3">{statusBadge(s.status)}</td>
                   <td className="p-3">{formatDateTime(s.opened_at)}</td>
                   <td className="p-3">{formatDateTime(s.closed_at)}</td>

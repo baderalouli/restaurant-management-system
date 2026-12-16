@@ -6,6 +6,17 @@ import type { CreateOrderPayload, Order, OrderType, Product } from '../api/types
 import { formatMAD, ORDER_TYPE_LABELS, STATUS_LABELS } from '../lib/format';
 import { generateIdempotencyKey, offlineQueue, type QueuedOrder } from '../lib/offlineQueue';
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Label, PageTitle, Select, Spinner } from '../components/ui';
+import { Icon, type IconName } from '../components/icons';
+import { productImageUrl } from '../lib/productImage';
+
+function categoryIcon(name: string): IconName {
+  const c = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (c.includes('entree')) return 'entrees';
+  if (c.includes('plat')) return 'plats';
+  if (c.includes('dessert')) return 'desserts';
+  if (c.includes('boisson')) return 'boissons';
+  return 'products';
+}
 
 interface CartLine {
   product: Product;
@@ -161,6 +172,8 @@ export default function Pos() {
     onError: (e) => setActionError(e instanceof Error ? e.message : 'Recherche du code-barres impossible.'),
   });
 
+  const categoryName = (id: number | null) =>
+    (categoriesQ.data ?? []).find((c) => c.id === id)?.name;
   const pendingCount = queue.filter((e) => e.status === 'pending').length;
   const conflicts = queue.filter((e) => e.status === 'conflict');
 
@@ -208,7 +221,7 @@ export default function Pos() {
         </div>
       )}
       {info && (
-        <p className="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-200" role="status">
+        <p className="mb-4 rounded-xl bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-200" role="status">
           {info}
         </p>
       )}
@@ -234,17 +247,22 @@ export default function Pos() {
             </Button>
           </form>
           <div className="mb-3 flex flex-wrap gap-2">
-            <Input
-              placeholder="Rechercher un produit…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="max-w-xs"
-            />
-            <Button variant={categoryId === undefined ? 'primary' : 'secondary'} onClick={() => setCategoryId(undefined)}>
+            <div className="relative w-full max-w-xs">
+              <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Input
+                placeholder="Rechercher un produit…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Button variant={categoryId === undefined ? 'primary' : 'secondary'} className="flex items-center gap-2 rounded-full px-4" onClick={() => setCategoryId(undefined)}>
+              <Icon name="tables" className="h-4 w-4" />
               Toutes catégories
             </Button>
             {(categoriesQ.data ?? []).map((c) => (
-              <Button key={c.id} variant={categoryId === c.id ? 'primary' : 'secondary'} onClick={() => setCategoryId(c.id)}>
+              <Button key={c.id} variant={categoryId === c.id ? 'primary' : 'secondary'} className="flex items-center gap-2 rounded-full px-4" onClick={() => setCategoryId(c.id)}>
+                <Icon name={categoryIcon(c.name)} className="h-4 w-4" />
                 {c.name}
               </Button>
             ))}
@@ -259,11 +277,23 @@ export default function Pos() {
                 key={p.id}
                 disabled={!p.is_available}
                 onClick={() => add(p)}
-                className="rounded-xl border border-stone-200 bg-white p-3 text-left shadow-sm transition hover:border-amber-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-stone-800 dark:bg-stone-900"
+                className="group overflow-hidden rounded-2xl border border-slate-100 bg-white text-left shadow-soft transition hover:-translate-y-0.5 hover:shadow-lift disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-800 dark:bg-slate-900"
               >
-                <span className="block font-medium">{p.name}</span>
-                <span className="mt-1 block text-sm text-stone-500 dark:text-stone-400">{formatMAD(p.price)}</span>
-                {!p.is_available && <Badge tone="red">Indisponible</Badge>}
+                <img
+                  src={productImageUrl(p.image_url, categoryName(p.category_id))}
+                  alt={p.name}
+                  loading="lazy"
+                  className="h-28 w-full object-cover"
+                />
+                <span className="block p-3">
+                  <span className="block font-semibold leading-snug">{p.name}</span>
+                  <span className="mt-1 flex items-center justify-between gap-2">
+                    <span className="text-base font-bold text-indigo-600 dark:text-indigo-400">{formatMAD(p.price)}</span>
+                    {p.is_available
+                      ? <Badge tone="green">Disponible</Badge>
+                      : <Badge tone="red">Indisponible</Badge>}
+                  </span>
+                </span>
               </button>
             ))}
           </div>
@@ -278,6 +308,11 @@ export default function Pos() {
               <ul className="space-y-2">
                 {lines.map((l) => (
                   <li key={l.product.id} className="flex items-center gap-2 text-sm">
+                    <img
+                      src={productImageUrl(l.product.image_url, categoryName(l.product.category_id))}
+                      alt=""
+                      className="h-10 w-10 shrink-0 rounded-xl object-cover"
+                    />
                     <span className="min-w-0 flex-1 truncate">{l.product.name}</span>
                     <Button variant="secondary" className="px-2 py-0.5" onClick={() => setQty(l.product.id, l.quantity - 1)}>−</Button>
                     <span className="w-6 text-center">{l.quantity}</span>
@@ -287,7 +322,7 @@ export default function Pos() {
                 ))}
               </ul>
             )}
-            <div className="mt-3 space-y-3 border-t border-stone-200 pt-3 dark:border-stone-800">
+            <div className="mt-3 space-y-3 border-t border-slate-200 pt-3 dark:border-slate-800">
               <div>
                 <Label>Type de commande</Label>
                 <Select value={orderType} onChange={(e) => setOrderType(e.target.value as OrderType)} className="w-full">
@@ -309,7 +344,7 @@ export default function Pos() {
                       </option>
                     ))}
                   </Select>
-                  {tablesQ.isError && <p className="mt-1 text-xs text-stone-500">Tables indisponibles pour votre rôle.</p>}
+                  {tablesQ.isError && <p className="mt-1 text-xs text-slate-500">Tables indisponibles pour votre rôle.</p>}
                 </div>
               )}
               <div>
@@ -321,10 +356,10 @@ export default function Pos() {
                 <Input type="number" min="0" max="100" step="0.5" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0" />
               </div>
               <p className="flex justify-between text-sm">
-                <span className="text-stone-500 dark:text-stone-400">Estimation (avant taxes/remise, non définitive)</span>
+                <span className="text-slate-500 dark:text-slate-400">Estimation (avant taxes/remise, non définitive)</span>
                 <strong>{formatMAD(estimate)}</strong>
               </p>
-              {actionError && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{actionError}</p>}
+              {actionError && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">{actionError}</p>}
               <Button className="w-full" disabled={lines.length === 0 || createMut.isPending} onClick={submitOrder}>
                 {createMut.isPending ? 'Création…' : 'Créer la commande'}
               </Button>
@@ -348,7 +383,7 @@ export default function Pos() {
                 {created.status === 'CONFIRMED' && (
                   <Button disabled={transitionMut.isPending} onClick={() => transitionMut.mutate('SENT_TO_KITCHEN')}>Envoyer en cuisine</Button>
                 )}
-                <Link to="/commandes" className="rounded-lg bg-stone-200 px-3 py-2 text-sm font-medium text-stone-900 hover:bg-stone-300 dark:bg-stone-800 dark:text-stone-100">
+                <Link to="/commandes" className="rounded-xl bg-slate-200 px-3 py-2 text-sm font-medium text-slate-900 transition hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
                   Voir les commandes
                 </Link>
               </div>
