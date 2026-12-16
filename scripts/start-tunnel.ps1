@@ -15,7 +15,7 @@ if (-not (Test-Path $Exe)) {
 }
 $Log = Join-Path $Tools 'cloudflared.log'
 if (Test-Path $Log) { Remove-Item $Log -Force }
-Start-Process -WindowStyle Hidden $Exe "tunnel --url http://localhost:5173 --logfile `"$Log`""
+Start-Process -WindowStyle Hidden $Exe "tunnel --protocol http2 --url http://localhost:5173 --logfile `"$Log`""
 $url = $null
 for ($i = 0; $i -lt 60; $i++) {
   Start-Sleep -Seconds 1
